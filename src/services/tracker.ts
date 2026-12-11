@@ -1160,11 +1160,31 @@ function calculateTransferJourney(
   };
 }
 
+// Planning a journey scans every trip (~25 ms on a laptop, far more on a phone) and screens ask for the
+// same journeys on every render, so remember recent answers. The minute and the service day are in the key.
+const journeyCache = new Map<string, ActiveJourney | null>();
+
 export function calculateJourney(
   fromName: string,
   toName: string,
   nowMins: number = getCurrentMinutesOfDay(),
   mode: 'next' | 'onboard' = 'next',
+  selectedTripId?: string,
+  forceServiceDay?: 'weekday' | 'weekend'
+): ActiveJourney | null {
+  const key = [fromName, toName, nowMins, mode, selectedTripId || '', forceServiceDay || (isWeekendDay() ? 'we' : 'wd')].join('|');
+  if (journeyCache.has(key)) return journeyCache.get(key)!;
+  const result = computeJourney(fromName, toName, nowMins, mode, selectedTripId, forceServiceDay);
+  if (journeyCache.size > 300) journeyCache.clear();
+  journeyCache.set(key, result);
+  return result;
+}
+
+function computeJourney(
+  fromName: string,
+  toName: string,
+  nowMins: number,
+  mode: 'next' | 'onboard',
   selectedTripId?: string,
   forceServiceDay?: 'weekday' | 'weekend'
 ): ActiveJourney | null {
