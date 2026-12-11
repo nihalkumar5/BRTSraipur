@@ -1308,7 +1308,7 @@ export default function LiveBusScreen() {
     <>
       <View style={[s.bleed, s.banner]}>
         <Image source={BANNER_ART} style={s.bannerArt} resizeMode="cover" accessibilityLabel="Nava Raipur BRTS corridor" />
-        <Gradient from={color.primaryDeep} to={color.primaryDeep} fromOpacity={1} toOpacity={0} style={s.bannerFade} />
+        <Gradient from={color.primaryDeep} to={color.primaryDeep} fromOpacity={0.92} toOpacity={0} style={s.bannerFade} />
         <View style={s.topBar}>
           <View style={s.row}>
             <View style={s.brandMark}>
@@ -1904,7 +1904,7 @@ const s = StyleSheet.create({
   },
   brandText: { ...type.bodyStrong, color: color.textOnPrimary },
   pageTitle: { ...type.title, color: color.text, marginTop: space.sm, marginBottom: space.lg },
-  bannerTitle: { ...type.display, fontSize: 34, lineHeight: 40, color: color.textOnPrimary, marginTop: space.xs },
+  bannerTitle: { ...type.display, fontSize: 30, lineHeight: 36, color: color.textOnPrimary, marginTop: space.xs },
   bleed: { marginHorizontal: -space.lg },
   quickRow: { flexDirection: 'row', gap: space.md, marginBottom: space.sm },
   quick: { height: 132, borderRadius: radius.md, padding: space.md, overflow: 'hidden' },
@@ -1913,18 +1913,18 @@ const s = StyleSheet.create({
   quickArt: { position: 'absolute', right: -10, bottom: -8, width: 78, height: 78 },
   emptyArt: { width: 120, height: 120, alignSelf: 'center', marginTop: space.lg },
   banner: {
-    height: 390,
+    height: 270,
     paddingHorizontal: space.lg,
     overflow: 'hidden',
     backgroundColor: color.primaryDeep,
     borderBottomLeftRadius: radius.lg,
     borderBottomRightRadius: radius.lg,
   },
-  bannerArt: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, width: '100%' },
-  bannerFade: { top: 90, bottom: 245 },
-  bannerSub: { ...type.caption, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  bannerArt: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' },
+  bannerFade: { top: 0, bottom: 110 },
+  bannerSub: { ...type.caption, color: 'rgba(255,255,255,0.9)', marginTop: 2, maxWidth: '55%' },
   bannerIcon: { backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 0 },
-  searchLift: { marginTop: -48 },
+  searchLift: { marginTop: -56 },
   // popular route cards
   popRow: { paddingHorizontal: space.lg, gap: space.md },
   popCard: {

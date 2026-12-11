@@ -1,22 +1,10 @@
+// Trip alarm sheet: pick a reminder before the bus leaves, and a nudge one stop before you get off.
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-  TouchableWithoutFeedback,
-} from 'react-native';
-import {
-  Bell,
-  Clock,
-  MapPin,
-  X,
-  Check,
-} from 'lucide-react-native';
+import { View, Text, Modal, StyleSheet, Image, Platform } from 'react-native';
+import { BellRing, Check, Vibrate, X } from 'lucide-react-native';
 import { SmartTripAlert, triggerTactileVibration } from '../services/notifications';
-import { FONT } from '../theme/typography';
+import { ART, Tap } from './ui';
+import { color, radius, routeColor, space, type } from '../theme/tokens';
 
 interface SmartAlertModalProps {
   visible: boolean;
@@ -28,26 +16,22 @@ interface SmartAlertModalProps {
   departureTime: string;
   arrivalTime: string;
   currentAlert: SmartTripAlert | null;
-  onSave: (config: {
-    minutesBeforeDeparture: number | null;
-    wakeUpAlarmEnabled: boolean;
-  }) => void;
+  onSave: (config: { minutesBeforeDeparture: number | null; wakeUpAlarmEnabled: boolean }) => void;
   onCancelAlert: () => void;
 }
 
-const DEPARTURE_OPTIONS: { label: string; value: number | null }[] = [
+const OPTIONS: { label: string; value: number | null }[] = [
   { label: 'Off', value: null },
-  { label: '5 min', value: 5 },
-  { label: '10 min', value: 10 },
-  { label: '15 min', value: 15 },
-  { label: '30 min', value: 30 },
+  { label: '5', value: 5 },
+  { label: '10', value: 10 },
+  { label: '15', value: 15 },
+  { label: '30', value: 30 },
 ];
 
 export default function SmartAlertModal({
   visible,
   onClose,
   routeBadge,
-  routeName,
   fromStop,
   toStop,
   departureTime,
@@ -58,412 +42,243 @@ export default function SmartAlertModal({
 }: SmartAlertModalProps) {
   const [minutesBefore, setMinutesBefore] = useState<number | null>(10);
   const [wakeUpEnabled, setWakeUpEnabled] = useState<boolean>(true);
+  const rc = routeColor(routeBadge);
 
   useEffect(() => {
-    if (visible) {
-      if (currentAlert) {
-        setMinutesBefore(currentAlert.minutesBeforeDeparture);
-        setWakeUpEnabled(currentAlert.wakeUpAlarmEnabled);
-      } else {
-        setMinutesBefore(10);
-        setWakeUpEnabled(true);
-      }
-    }
+    if (!visible) return;
+    setMinutesBefore(currentAlert ? currentAlert.minutesBeforeDeparture : 10);
+    setWakeUpEnabled(currentAlert ? currentAlert.wakeUpAlarmEnabled : true);
   }, [visible, currentAlert]);
 
-  const handleSelectMinutes = (val: number | null) => {
+  const pick = (v: number | null) => {
     triggerTactileVibration([0, 30]);
-    setMinutesBefore(val);
+    setMinutesBefore(v);
   };
-
-  const handleToggleWakeUp = () => {
+  const toggle = () => {
     triggerTactileVibration([0, 30]);
-    setWakeUpEnabled(prev => !prev);
+    setWakeUpEnabled(p => !p);
   };
-
-  const handleSave = () => {
+  const save = () => {
     triggerTactileVibration([0, 50]);
-    onSave({
-      minutesBeforeDeparture: minutesBefore,
-      wakeUpAlarmEnabled: wakeUpEnabled,
-    });
+    onSave({ minutesBeforeDeparture: minutesBefore, wakeUpAlarmEnabled: wakeUpEnabled });
     onClose();
   };
-
-  const handleCancel = () => {
+  const remove = () => {
     triggerTactileVibration([0, 50]);
     onCancelAlert();
     onClose();
   };
 
+  const nothingOn = minutesBefore === null && !wakeUpEnabled;
+  const summary = [
+    minutesBefore !== null ? `${minutesBefore} min before ${departureTime}` : null,
+    wakeUpEnabled ? `1 stop before ${toStop}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.modalOverlay}>
-          <TouchableWithoutFeedback>
-            <View style={styles.sheetContainer}>
-              {/* Sheet Drag Handle */}
-              <View style={styles.grabHandle} />
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={s.overlay}>
+        <Tap style={StyleSheet.absoluteFill} pressedStyle={null} onPress={onClose} accessibilityLabel="Close" />
+        <View style={s.sheet}>
+          <View style={s.grab} />
 
-              {/* Header */}
-              <View style={styles.headerRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.headerTitle}>Trip Alarm</Text>
-                  <Text style={styles.headerSubtitle} numberOfLines={1}>
-                    Route {routeBadge} · {fromStop} → {toStop}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.closeBtn}
-                  onPress={onClose}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                >
-                  <X size={18} color="#64748B" />
-                </TouchableOpacity>
+          {/* Header */}
+          <View style={s.head}>
+            <View style={s.artWrap}>
+              <Image source={ART.alarm} style={s.art} accessibilityIgnoresInvertColors />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.title} accessibilityRole="header">
+                Trip alarm
+              </Text>
+              <Text style={s.sub} numberOfLines={1}>
+                We'll nudge you so you never miss it
+              </Text>
+            </View>
+            <Tap style={s.close} onPress={onClose} accessibilityLabel="Close" hitSlop={10}>
+              <X size={18} color={color.textSecondary} strokeWidth={2.4} />
+            </Tap>
+          </View>
+
+          {/* Journey */}
+          <View style={s.journey}>
+            <View style={[s.routePill, { backgroundColor: rc }]}>
+              <Text style={s.routePillText}>{routeBadge}</Text>
+            </View>
+            <View style={s.legs}>
+              <View style={s.rail}>
+                <View style={[s.nodeHollow, { borderColor: rc }]} />
+                <View style={[s.railLine, { backgroundColor: rc }]} />
+                <View style={[s.nodeSolid, { backgroundColor: rc }]} />
               </View>
-
-              {/* Minimal Schedule Bar */}
-              <View style={styles.scheduleBar}>
-                <View style={styles.scheduleItem}>
-                  <Clock size={13} color="#1F4FD8" style={{ marginRight: 5 }} />
-                  <Text style={styles.scheduleLabel}>Departure</Text>
-                  <Text style={styles.scheduleValue}>{departureTime}</Text>
-                </View>
-                <View style={styles.scheduleDivider} />
-                <View style={styles.scheduleItem}>
-                  <MapPin size={13} color="#059669" style={{ marginRight: 5 }} />
-                  <Text style={styles.scheduleLabel}>Arrival</Text>
-                  <Text style={styles.scheduleValue}>{arrivalTime}</Text>
-                </View>
-              </View>
-
-              {/* Section 1: Departure Reminder */}
-              <View style={styles.section}>
-                <View style={styles.sectionTitleRow}>
-                  <Text style={styles.sectionTitle}>Departure Reminder</Text>
-                  <Text style={styles.sectionHelper}>
-                    Before bus leaves {fromStop}
+              <View style={{ flex: 1, gap: space.md }}>
+                <View style={s.leg}>
+                  <Text style={s.legStop} numberOfLines={1}>
+                    {fromStop}
                   </Text>
+                  <Text style={s.legTime}>{departureTime}</Text>
                 </View>
-
-                <View style={styles.chipsRow}>
-                  {DEPARTURE_OPTIONS.map(opt => {
-                    const isSelected = minutesBefore === opt.value;
-                    return (
-                      <TouchableOpacity
-                        key={opt.label}
-                        style={[
-                          styles.chip,
-                          isSelected && styles.chipActive,
-                        ]}
-                        onPress={() => handleSelectMinutes(opt.value)}
-                        activeOpacity={0.75}
-                      >
-                        {isSelected && opt.value !== null && (
-                          <Check size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
-                        )}
-                        <Text
-                          style={[
-                            styles.chipText,
-                            isSelected && styles.chipTextActive,
-                          ]}
-                        >
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Section 2: Destination Stop Alarm */}
-              <View style={styles.switchRow}>
-                <View style={{ flex: 1, paddingRight: 16 }}>
-                  <Text style={styles.switchTitle}>Destination Stop Alarm</Text>
-                  <Text style={styles.switchSubtitle}>
-                    Vibrates 1 stop before {toStop} (~{arrivalTime})
+                <View style={s.leg}>
+                  <Text style={s.legStop} numberOfLines={1}>
+                    {toStop}
                   </Text>
+                  <Text style={s.legTime}>{arrivalTime}</Text>
                 </View>
-
-                {/* Minimal iOS-style switch */}
-                <TouchableOpacity
-                  style={[
-                    styles.switchTrack,
-                    wakeUpEnabled ? styles.switchTrackOn : styles.switchTrackOff,
-                  ]}
-                  onPress={handleToggleWakeUp}
-                  activeOpacity={0.85}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: wakeUpEnabled }}
-                >
-                  <View
-                    style={[
-                      styles.switchThumb,
-                      wakeUpEnabled ? styles.switchThumbOn : styles.switchThumbOff,
-                    ]}
-                  />
-                </TouchableOpacity>
-              </View>
-
-              {/* Footer Actions */}
-              <View style={styles.footerActions}>
-                <TouchableOpacity
-                  style={styles.primaryBtn}
-                  onPress={handleSave}
-                  activeOpacity={0.85}
-                >
-                  <Bell size={16} color="#FFFFFF" style={{ marginRight: 8 }} />
-                  <Text style={styles.primaryBtnText}>
-                    {currentAlert ? 'Update Alarm' : 'Set Alarm'}
-                  </Text>
-                </TouchableOpacity>
-
-                {currentAlert && (
-                  <TouchableOpacity
-                    style={styles.removeBtn}
-                    onPress={handleCancel}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.removeBtnText}>Remove Alarm</Text>
-                  </TouchableOpacity>
-                )}
               </View>
             </View>
-          </TouchableWithoutFeedback>
+          </View>
+
+          {/* Departure reminder */}
+          <View style={s.block}>
+            <View style={s.blockHead}>
+              <View style={[s.blockIcon, { backgroundColor: color.primarySoft }]}>
+                <BellRing size={16} color={color.primary} strokeWidth={2.4} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.blockTitle}>Remind me before it leaves</Text>
+                <Text style={s.blockSub}>Minutes before {departureTime}</Text>
+              </View>
+            </View>
+            <View style={s.segment} accessibilityRole="radiogroup">
+              {OPTIONS.map(o => {
+                const on = minutesBefore === o.value;
+                return (
+                  <Tap
+                    key={o.label}
+                    style={[s.segItem, on && s.segItemOn]}
+                    pressedStyle={{ opacity: 0.8 }}
+                    onPress={() => pick(o.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={o.value === null ? 'No reminder' : `${o.label} minutes before`}
+                  >
+                    <Text style={[s.segText, on && s.segTextOn]}>{o.label}</Text>
+                    {o.value !== null ? <Text style={[s.segUnit, on && s.segTextOn]}>min</Text> : null}
+                  </Tap>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Stop alarm */}
+          <Tap
+            style={s.block}
+            pressedStyle={{ backgroundColor: color.surfaceMuted }}
+            onPress={toggle}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: wakeUpEnabled }}
+            accessibilityLabel={`Alarm one stop before ${toStop}`}
+          >
+            <View style={s.blockHead}>
+              <View style={[s.blockIcon, { backgroundColor: '#ECFDF3' }]}>
+                <Vibrate size={16} color="#067647" strokeWidth={2.4} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.blockTitle}>Wake me before my stop</Text>
+                <Text style={s.blockSub} numberOfLines={1}>
+                  Vibrates 1 stop before {toStop}
+                </Text>
+              </View>
+              <View style={[s.track, wakeUpEnabled ? s.trackOn : s.trackOff]}>
+                <View style={[s.thumb, wakeUpEnabled && s.thumbOn]} />
+              </View>
+            </View>
+          </Tap>
+
+          {/* Actions */}
+          <Tap
+            style={[s.primary, nothingOn && s.primaryDisabled]}
+            pressedStyle={{ opacity: 0.9 }}
+            onPress={save}
+            disabled={nothingOn}
+            accessibilityState={{ disabled: nothingOn }}
+          >
+            <Check size={18} color="#FFFFFF" strokeWidth={2.6} />
+            <Text style={s.primaryText}>{currentAlert ? 'Update alarm' : 'Set alarm'}</Text>
+          </Tap>
+          <Text style={s.summary} numberOfLines={1}>
+            {nothingOn ? 'Turn on at least one alarm' : summary}
+          </Text>
+
+          {currentAlert ? (
+            <Tap style={s.remove} onPress={remove}>
+              <Text style={s.removeText}>Remove alarm</Text>
+            </Tap>
+          ) : null}
         </View>
-      </TouchableWithoutFeedback>
+      </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  sheetContainer: {
+const s = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'flex-end', alignItems: 'center' },
+  sheet: {
     width: '100%',
-    maxWidth: 440,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 22,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 16,
+    maxWidth: 480,
+    backgroundColor: color.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: Platform.OS === 'ios' ? 34 : space.xl,
+    gap: space.md,
   },
-  grabHandle: {
-    width: 36,
-    height: 4,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: 14,
+  grab: { width: 40, height: 5, borderRadius: 3, backgroundColor: color.borderStrong, alignSelf: 'center', marginBottom: space.xs },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  artWrap: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#FEF3F2', alignItems: 'center', justifyContent: 'center' },
+  art: { width: 42, height: 42 },
+  title: { ...type.heading, color: color.text },
+  sub: { ...type.caption, color: color.textSecondary },
+  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  journey: { backgroundColor: color.surface, borderRadius: radius.md, padding: space.lg, gap: space.md },
+  routePill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space.sm + 2, paddingVertical: 2 },
+  routePillText: { ...type.captionStrong, color: '#FFFFFF' },
+  legs: { flexDirection: 'row', gap: space.md },
+  rail: { width: 14, alignItems: 'center', paddingVertical: 4 },
+  nodeHollow: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: color.surface },
+  railLine: { flex: 1, width: 3, borderRadius: 2, marginVertical: 2 },
+  nodeSolid: { width: 12, height: 12, borderRadius: 6 },
+  leg: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 22 },
+  legStop: { ...type.bodyMedium, color: color.text, flex: 1 },
+  legTime: { ...type.bodyMedium, color: color.text, fontVariant: ['tabular-nums'] },
+  block: { backgroundColor: color.surface, borderRadius: radius.md, padding: space.lg, gap: space.md },
+  blockHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  blockIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  blockTitle: { ...type.bodyMedium, color: color.text },
+  blockSub: { ...type.caption, color: color.textSecondary },
+  segment: { flexDirection: 'row', backgroundColor: color.surfaceMuted, borderRadius: 14, padding: 4, gap: 4 },
+  segItem: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 2 },
+  segItemOn: {
+    backgroundColor: color.surface,
+    ...Platform.select({
+      web: { boxShadow: '0 1px 3px rgba(16,24,40,0.12)' } as any,
+      default: { shadowColor: '#101828', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+    }),
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  headerTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.3,
-  },
-  headerSubtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  scheduleBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 18,
-  },
-  scheduleItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  scheduleLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: '#64748B',
-    marginRight: 6,
-  },
-  scheduleValue: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  scheduleDivider: {
-    width: 1,
-    height: 14,
-    backgroundColor: '#CBD5E1',
-    marginHorizontal: 8,
-  },
-  section: {
-    marginBottom: 14,
-  },
-  sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  sectionHelper: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#64748B',
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  chip: {
-    flex: 1,
+  segText: { ...type.bodyMedium, color: color.textSecondary },
+  segUnit: { ...type.caption, fontSize: 11, color: color.textTertiary, marginTop: 3 },
+  segTextOn: { color: color.primary },
+  track: { width: 50, height: 30, borderRadius: 15, padding: 3, justifyContent: 'center' },
+  trackOn: { backgroundColor: '#12B76A' },
+  trackOff: { backgroundColor: color.borderStrong },
+  thumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  thumbOn: { alignSelf: 'flex-end' },
+  primary: {
+    marginTop: space.xs,
+    minHeight: 54,
+    borderRadius: radius.pill,
+    backgroundColor: color.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    gap: space.sm,
   },
-  chipActive: {
-    backgroundColor: '#1F4FD8',
-    borderColor: '#1F4FD8',
-  },
-  chipText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  chipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 14,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  switchTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 2,
-  },
-  switchSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#64748B',
-    lineHeight: 16,
-  },
-  switchTrack: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
-    padding: 2,
-    justifyContent: 'center',
-  },
-  switchTrackOn: {
-    backgroundColor: '#1F4FD8',
-  },
-  switchTrackOff: {
-    backgroundColor: '#E2E8F0',
-  },
-  switchThumb: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  switchThumbOn: {
-    alignSelf: 'flex-end',
-  },
-  switchThumbOff: {
-    alignSelf: 'flex-start',
-  },
-  footerActions: {
-    gap: 8,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1F4FD8',
-    height: 46,
-    borderRadius: 12,
-  },
-  primaryBtnText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  removeBtn: {
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  removeBtnText: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    color: '#EF4444',
-  },
+  primaryDisabled: { backgroundColor: color.borderStrong },
+  primaryText: { ...type.bodyStrong, color: '#FFFFFF' },
+  summary: { ...type.caption, color: color.textTertiary, textAlign: 'center', marginTop: -space.xs },
+  remove: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.lg },
+  removeText: { ...type.bodyMedium, color: color.danger },
 });

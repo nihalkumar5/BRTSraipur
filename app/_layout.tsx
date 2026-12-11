@@ -438,14 +438,23 @@ export default function RootLayout() {
                   applyCustomFixes();
                   notifyReady();
 
+                  // The overlay only exists while the app boots, so watch for it briefly and then stop:
+                  // scanning every element on each DOM change made the whole app sluggish.
+                  var obs = null;
+                  var pending = false;
                   if (window.MutationObserver) {
-                    const obs = new MutationObserver(function() {
-                      applyCustomFixes();
-                      notifyReady();
+                    obs = new MutationObserver(function() {
+                      if (pending) return;
+                      pending = true;
+                      setTimeout(function() { pending = false; applyCustomFixes(); notifyReady(); }, 200);
                     });
                     obs.observe(document.documentElement, { childList: true, subtree: true });
                   }
-                  setInterval(applyCustomFixes, 250);
+                  var fixTimer = setInterval(applyCustomFixes, 500);
+                  setTimeout(function() {
+                    clearInterval(fixTimer);
+                    if (obs) obs.disconnect();
+                  }, 10000);
                 })();
                 true;
               `}
