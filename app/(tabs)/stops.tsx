@@ -15,7 +15,7 @@ import { Stop } from '../../src/types';
 import RouteBadge, { isLadiesTrip, LadiesTag } from '../../src/components/RouteBadge';
 import { Tap, Card, IconButton, Button, Chip, SectionHeader, PageHeader, ART } from '../../src/components/ui';
 import { color, radius, routeColor, space, type } from '../../src/theme/tokens';
-import { PulseDot, Rise } from '../../src/components/Motion';
+import { Rise } from '../../src/components/Motion';
 
 const FILTERS: { id: 'all' | 'hub' | 'hospital' | 'campus'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -232,7 +232,7 @@ export default function AllStopsScreen() {
                 </Text>
                 {nextBus ? (
                   <View style={st.nextRow}>
-                    <PulseDot color={routeColor(nextBus.route)} size={6} />
+                    <View style={[st.dot, { backgroundColor: routeColor(nextBus.route) }]} />
                     <Text style={st.meta} numberOfLines={1}>
                       {nextBus.route} → {nextBus.destination}
                     </Text>

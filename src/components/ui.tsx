@@ -194,7 +194,6 @@ export const styles = StyleSheet.create({
   },
   pageHeaderSkyline: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   pageHeaderArt: { position: 'absolute', right: space.lg, width: 88, height: 88, alignItems: 'center', justifyContent: 'center' },
-  pageHeaderGlow: { position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(255,255,255,0.14)' },
   pageHeaderImg: { width: 76, height: 76, transform: [{ rotate: '-8deg' }] },
   pageHeaderTitle: { ...type.title, color: color.textOnPrimary },
   pageHeaderSub: { ...type.caption, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
@@ -333,7 +332,6 @@ export function PageHeader({
       <CitySkylineSvg color="#FFFFFF" opacity={0.1} height={70} style={styles.pageHeaderSkyline} />
       {art ? (
         <View style={[styles.pageHeaderArt, { top: insets.top + space.sm }]} pointerEvents="none">
-          <View style={styles.pageHeaderGlow} />
           <Float>
             <Image source={art} style={styles.pageHeaderImg} accessibilityIgnoresInvertColors />
           </Float>
