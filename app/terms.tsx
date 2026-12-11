@@ -25,7 +25,7 @@ export default function TermsOfServiceScreen() {
           activeOpacity={0.7}
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={20} color="#18258F" />
+          <ArrowLeft size={20} color="#1F4FD8" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Terms of Service</Text>
         <View style={{ width: 40 }} />
@@ -37,7 +37,7 @@ export default function TermsOfServiceScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.badgeRow}>
-          <FileText size={16} color="#18258F" />
+          <FileText size={16} color="#1F4FD8" />
           <Text style={styles.badgeText}>Effective Date: September 2026 · v1.0.0</Text>
         </View>
 
@@ -50,7 +50,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 1 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <CheckCircle2 size={18} color="#18258F" />
+            <CheckCircle2 size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>1. Acceptance of Terms</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -75,7 +75,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 3 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <ShieldAlert size={18} color="#18258F" />
+            <ShieldAlert size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>3. Independent Commuter Utility Disclaimer</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -86,7 +86,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 4 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Scale size={18} color="#18258F" />
+            <Scale size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>4. User Code of Conduct & Fair Use</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -100,7 +100,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 5 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <HelpCircle size={18} color="#18258F" />
+            <HelpCircle size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>5. Limitation of Liability</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -114,7 +114,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 6 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <FileText size={18} color="#18258F" />
+            <FileText size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>6. Updates & Termination</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -125,7 +125,7 @@ export default function TermsOfServiceScreen() {
         {/* SECTION 7 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Mail size={18} color="#18258F" />
+            <Mail size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>7. Contact & Grievance Redressal</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -140,7 +140,7 @@ export default function TermsOfServiceScreen() {
               activeOpacity={0.7}
               onPress={() => Linking.openURL('mailto:nihalkumar5@gmail.com?subject=Tatpar%20BRTS%20Terms%20Inquiry')}
             >
-              <Mail size={14} color="#18258F" />
+              <Mail size={14} color="#1F4FD8" />
               <Text style={styles.contactValueLink}>nihalkumar5@gmail.com</Text>
             </TouchableOpacity>
 
@@ -149,9 +149,9 @@ export default function TermsOfServiceScreen() {
               activeOpacity={0.7}
               onPress={() => Linking.openURL('https://tatpar-brts-raipur.vercel.app')}
             >
-              <Globe size={14} color="#18258F" />
+              <Globe size={14} color="#1F4FD8" />
               <Text style={styles.contactValueLink}>https://tatpar-brts-raipur.vercel.app</Text>
-              <ExternalLink size={12} color="#18258F" style={{ marginLeft: 4 }} />
+              <ExternalLink size={12} color="#1F4FD8" style={{ marginLeft: 4 }} />
             </TouchableOpacity>
             
             <Text style={styles.contactCity}>Raipur, Chhattisgarh, India</Text>
@@ -167,7 +167,7 @@ export default function TermsOfServiceScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#F5F6F8',
   },
   header: {
     flexDirection: 'row',
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#E2E2DC',
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#F5F6F8',
   },
   backButton: {
     width: 40,
@@ -215,12 +215,12 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#18258F',
+    color: '#1F4FD8',
   },
   mainTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#18258F',
+    color: '#1F4FD8',
     marginBottom: 12,
     lineHeight: 30,
   },
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 8,
     borderLeftWidth: 4,
-    borderLeftColor: '#18258F',
+    borderLeftColor: '#1F4FD8',
   },
   contactLabel: {
     fontSize: 12,
@@ -278,12 +278,12 @@ const styles = StyleSheet.create({
   contactValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#18258F',
+    color: '#1F4FD8',
   },
   contactValueLink: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#18258F',
+    color: '#1F4FD8',
     textDecorationLine: 'underline',
   },
   contactCity: {

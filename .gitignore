@@ -31,3 +31,6 @@ yarn-error.*
 expo-env.d.ts
 # @end expo-cli
 .vercel
+
+# macOS metadata on external drives
+._*

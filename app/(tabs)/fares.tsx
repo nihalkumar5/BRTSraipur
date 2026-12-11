@@ -1,51 +1,13 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  FlatList,
-  TextInput,
-  Platform,
-  Animated,
-  Easing,
-  BackHandler,
-  Linking,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Modal, FlatList, TextInput, Platform, Animated, Easing, BackHandler, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  ArrowUpDown,
-  Info,
-  Search,
-  X,
-  ArrowLeft,
-  ChevronRight,
-  ChevronUp,
-  QrCode,
-  CreditCard,
-  Banknote,
-  PhoneCall,
-  Luggage,
-  ShieldCheck,
-} from 'lucide-react-native';
+import { ArrowUpDown, ArrowLeft, Search, X, Check, MapPin, QrCode, CreditCard, Banknote, Phone, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { stops, getFare } from '../../src/services/tracker';
+import StopPickerList from '../../src/components/StopPickerList';
 import { Stop } from '../../src/types';
-import { FONT } from '../../src/theme/typography';
-
-// DESIGN SYSTEM TOKENS (UNIFIED GLOBALLY)
-const PRIMARY = '#18258F';
-const PRIMARY_LIGHT = 'rgba(24, 37, 143, 0.08)';
-const BG_COLOR = '#F8F6F0';
-const CARD_BG = '#FFFFFF';
-const TEXT_PRIMARY = '#0B132B';
-const TEXT_SECONDARY = '#64748B';
-const TEXT_MUTED = '#94A3B8';
-const BORDER_COLOR = '#EDF2F7';
-const BORDER_DIVIDER = '#EDF2F7';
-const SUCCESS_DOT = '#10B981';
-const DEST_DOT = '#F97066';
+import { Tap, Card, IconButton, Button, SectionHeader, PageHeader, Gradient, ART } from '../../src/components/ui';
+import { color, radius, space, type } from '../../src/theme/tokens';
+import { Rise } from '../../src/components/Motion';
 
 export default function FaresScreen() {
   const insets = useSafeAreaInsets();
@@ -215,343 +177,162 @@ export default function FaresScreen() {
     Linking.openURL('tel:18002330405').catch(() => {});
   };
 
+  const payments = [
+    { icon: <QrCode size={20} color={color.primary} strokeWidth={2.2} />, title: 'UPI / QR', body: 'PhonePe, GPay or Paytm on the conductor’s machine' },
+    { icon: <CreditCard size={20} color={color.success} strokeWidth={2.2} />, title: 'Smart card', body: 'Tap and go, with 10% off every ride' },
+    { icon: <Banknote size={20} color={color.warning} strokeWidth={2.2} />, title: 'Cash', body: 'Keep exact change — ₹5, ₹10 or ₹20' },
+  ];
+  const rules = [
+    { title: 'Children under 5', body: 'Travel free on all services.' },
+    { title: 'Luggage', body: 'Up to 15 kg per passenger.' },
+    { title: 'Senior citizens & Divyangjan', body: 'Concession fare as per Chhattisgarh Govt. rules.' },
+    { title: 'Ticket validity', body: 'A single-journey ticket is valid for 2 hours on its route.' },
+    { title: 'Buses', body: 'Low-floor AC buses with reserved priority seats.' },
+  ];
+  const visibleRules = showFullPolicy ? rules : rules.slice(0, 3);
+
+  const renderField = (kind: 'from' | 'to') => (
+    <Tap style={st.field} onPress={() => openPicker(kind)} accessibilityLabel={`${kind === 'from' ? 'From' : 'To'} ${kind === 'from' ? fromDisplay : toDisplay}. Change`}>
+      <Text style={st.meta}>{kind === 'from' ? 'From' : 'To'}</Text>
+      <Text style={st.fieldValue} numberOfLines={1}>
+        {kind === 'from' ? fromDisplay : toDisplay}
+      </Text>
+    </Tap>
+  );
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* 1. HEADER */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Fares & Passes</Text>
-          <Text style={styles.subtitle}>Official Raipur BRTS rates, passes & concessions</Text>
-        </View>
+    <SafeAreaView style={st.safeArea} edges={[]}>
+      <ScrollView contentContainerStyle={st.content} showsVerticalScrollIndicator={false}>
+        <PageHeader art={ART.ticket} title="Fares" subtitle="Official Tatpar BRTS ticket prices" style={st.header} />
 
-        {/* 2. FARE CALCULATOR (HERO COMPONENT) */}
-        <View style={styles.calcSection}>
-          <Text style={styles.sectionHeaderLabel}>CALCULATE TICKET FARE</Text>
-          <View style={styles.calcCard}>
-            {/* FROM FIELD */}
-            <TouchableOpacity
-              style={styles.stationField}
-              onPress={() => openPicker('from')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.fieldLabel}>FROM</Text>
-              <View style={styles.fieldInputRow}>
-                <View style={[styles.locationDot, { backgroundColor: SUCCESS_DOT }]} />
-                <Text style={styles.stationText} numberOfLines={1}>
-                  {fromDisplay}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            {/* DIVIDER WITH COMPACT SWAP BUTTON */}
-            <View style={styles.swapDividerRow}>
-              <View style={styles.swapDividerLine} />
-              <TouchableOpacity onPress={swap} style={styles.swapBtn} activeOpacity={0.75}>
+        <Rise>
+        <Card style={st.calc}>
+          <View style={st.calcTop}>
+            <View style={st.rails}>
+              <View style={st.railOrigin} />
+              <View style={st.railLine} />
+              <View style={st.railDest} />
+            </View>
+            <View style={{ flex: 1 }}>
+              {renderField('from')}
+              <View style={st.hairline} />
+              {renderField('to')}
+            </View>
+            <IconButton
+              style={st.swapBtn}
+              onPress={swap}
+              label="Swap from and to"
+              icon={
                 <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
-                  <ArrowUpDown size={13} color={PRIMARY} strokeWidth={2.2} />
+                  <ArrowUpDown size={18} color={color.text} strokeWidth={2.2} />
                 </Animated.View>
-              </TouchableOpacity>
-              <View style={styles.swapDividerLine} />
-            </View>
+              }
+            />
+          </View>
+          <Animated.View style={[st.result, { transform: [{ scale: fareScaleAnim }] }]} accessibilityLiveRegion="polite">
+            <Gradient from={color.primary} to={color.primaryDeep} horizontal />
+            <View style={st.ring} />
+            <Text style={st.resultLabel}>One-way ticket, per person</Text>
+            <Text style={st.fare}>{fare ? `₹${fare}` : '—'}</Text>
+            <Text style={st.resultLabel} numberOfLines={1}>
+              {fromDisplay} → {toDisplay}
+            </Text>
+          </Animated.View>
+        </Card>
+        </Rise>
 
-            {/* TO FIELD */}
-            <TouchableOpacity
-              style={styles.stationField}
-              onPress={() => openPicker('to')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.fieldLabel}>TO</Text>
-              <View style={styles.fieldInputRow}>
-                <View style={[styles.locationDot, { backgroundColor: DEST_DOT }]} />
-                <Text style={styles.stationText} numberOfLines={1}>
-                  {toDisplay}
+        <Rise delay={120}>
+        <SectionHeader title="Ways to pay" />
+        <Card>
+          {payments.map((p, i) => (
+            <View key={p.title} style={[st.row, i < payments.length - 1 && st.divider]}>
+              <View style={st.icon}>{p.icon}</View>
+              <View style={{ flex: 1 }}>
+                <Text style={st.rowTitle}>{p.title}</Text>
+                <Text style={st.meta}>{p.body}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+        </Rise>
+
+        <Rise delay={220}>
+        <SectionHeader title="Fare by distance" />
+        <Card>
+          {distanceSlabs.map((slab, i) => (
+            <View key={slab.range} style={[st.row, i < distanceSlabs.length - 1 && st.divider]}>
+              <View style={{ flex: 1 }}>
+                <Text style={st.rowTitle}>{slab.range}</Text>
+                <Text style={st.meta}>
+                  {slab.note} · e.g. {slab.example}
                 </Text>
               </View>
-            </TouchableOpacity>
+              <Text style={st.slabFare}>{slab.fare}</Text>
+            </View>
+          ))}
+        </Card>
+        </Rise>
 
-            {/* SEPARATOR TO FARE RESULT */}
-            <View style={styles.resultSeparator} />
-
-            {/* PROMINENT FARE RESULT (THE VISUAL ANCHOR) */}
-            <Animated.View
-              style={[
-                styles.fareResultCenter,
-                { transform: [{ scale: fareScaleAnim }] },
-              ]}
-            >
-              <Text style={styles.farePriceHero}>₹{fare}</Text>
-              <Text style={styles.fareRouteText} numberOfLines={1}>
-                {fromDisplay} → {toDisplay}
-              </Text>
-              <Text style={styles.fareTypeSub}>One way · Single Passenger</Text>
-            </Animated.View>
-          </View>
-        </View>
-
-        {/* 3. ACCEPTED PAYMENT MODES */}
-        <View style={styles.paymentSection}>
-          <Text style={styles.sectionHeaderLabel}>ACCEPTED PAYMENT MODES</Text>
-          <View style={styles.paymentGrid}>
-            <View style={styles.paymentModeCard}>
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#EEF2FF' }]}>
-                <QrCode size={18} color={PRIMARY} strokeWidth={2.2} />
+        <SectionHeader title="Travel rules" />
+        <Card>
+          {visibleRules.map((r, i) => (
+            <View key={r.title} style={[st.row, st.divider]}>
+              <View style={{ flex: 1 }}>
+                <Text style={st.rowTitle}>{r.title}</Text>
+                <Text style={st.meta}>{r.body}</Text>
               </View>
-              <Text style={styles.paymentModeTitle}>UPI / QR</Text>
-              <Text style={styles.paymentModeDesc}>PhonePe, GPay, Paytm on conductor ETM</Text>
             </View>
+          ))}
+          <Tap style={st.more} onPress={() => setShowFullPolicy(v => !v)} accessibilityLabel={showFullPolicy ? 'Show fewer rules' : 'Show all rules'}>
+            <Text style={st.link}>{showFullPolicy ? 'Show less' : `Show all ${rules.length} rules`}</Text>
+            {showFullPolicy ? <ChevronUp size={16} color={color.primary} /> : <ChevronDown size={16} color={color.primary} />}
+          </Tap>
+        </Card>
 
-            <View style={styles.paymentModeCard}>
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#ECFDF5' }]}>
-                <CreditCard size={18} color="#059669" strokeWidth={2.2} />
-              </View>
-              <Text style={styles.paymentModeTitle}>Smart Card</Text>
-              <Text style={styles.paymentModeDesc}>Tap & Go card with 10% auto-savings</Text>
-            </View>
-
-            <View style={styles.paymentModeCard}>
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#FFFBEB' }]}>
-                <Banknote size={18} color="#D97706" strokeWidth={2.2} />
-              </View>
-              <Text style={styles.paymentModeTitle}>Cash Ticket</Text>
-              <Text style={styles.paymentModeDesc}>Exact ₹5, ₹10, ₹20 change preferred</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 4. OFFICIAL DISTANCE SLABS TABLE */}
-        <View style={styles.guideSection}>
-          <Text style={styles.sectionHeaderLabel}>OFFICIAL DISTANCE FARE MATRIX</Text>
-          <View style={styles.guideCard}>
-            <View style={styles.guideTableHeader}>
-              <Text style={styles.guideThCol1}>DISTANCE SLAB</Text>
-              <Text style={styles.guideThCol2}>ROUTE COVERAGE</Text>
-              <Text style={styles.guideThCol3}>FARE</Text>
-            </View>
-
-            {distanceSlabs.map((slab, index) => {
-              const isLast = index === distanceSlabs.length - 1;
-              return (
-                <View
-                  key={slab.range}
-                  style={[styles.guideRow, !isLast && styles.guideRowBorder]}
-                >
-                  <View style={styles.slabRangeCol}>
-                    <Text style={styles.slabRangeText}>{slab.range}</Text>
-                    <Text style={styles.slabNoteText}>{slab.note}</Text>
-                  </View>
-                  <View style={styles.slabExampleCol}>
-                    <Text style={styles.slabExampleText} numberOfLines={1}>
-                      {slab.example}
-                    </Text>
-                  </View>
-                  <View style={styles.slabPriceCol}>
-                    <Text style={styles.slabPriceText}>{slab.fare}</Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* 5. PASSENGER RIGHTS & TRAVEL RULES */}
-        <View style={styles.policyCard}>
-          {/* Header */}
-          <View style={styles.policyHeaderBlock}>
-            <View style={styles.policyTitleRow}>
-              <View style={styles.policyIconDot}>
-                <ShieldCheck size={14} color={PRIMARY} strokeWidth={2.4} />
-              </View>
-              <Text style={styles.policyMainTitle}>Passenger rights</Text>
-            </View>
-            <Text style={styles.policySubTitle}>Travel rules & concessions</Text>
-          </View>
-
-          {/* Clean Vertical Stacked List (No bullets, bold title + muted sub) */}
-          <View style={styles.policyListContainer}>
-            <View style={styles.policyItemBlock}>
-              <Text style={styles.policyItemHeading}>Children under 5</Text>
-              <Text style={styles.policyItemDescription}>Free travel across all services.</Text>
-            </View>
-
-            <View style={styles.policyItemBlock}>
-              <Text style={styles.policyItemHeading}>Luggage allowance</Text>
-              <Text style={styles.policyItemDescription}>Up to 15 kg per passenger.</Text>
-            </View>
-
-            <View style={styles.policyItemBlock}>
-              <Text style={styles.policyItemHeading}>Senior citizens & Divyangjan</Text>
-              <Text style={styles.policyItemDescription}>
-                Concessionary fare as per Chhattisgarh Govt. rules.
-              </Text>
-            </View>
-
-            {showFullPolicy && (
-              <>
-                <View style={styles.policyItemBlock}>
-                  <Text style={styles.policyItemHeading}>AC Electric Fleet</Text>
-                  <Text style={styles.policyItemDescription}>
-                    100% low-floor air conditioned buses with reserved priority seats.
-                  </Text>
-                </View>
-
-                <View style={styles.policyItemBlock}>
-                  <Text style={styles.policyItemHeading}>Ticket validity</Text>
-                  <Text style={styles.policyItemDescription}>
-                    Single-journey tickets valid for 2 hours on designated route.
-                  </Text>
-                </View>
-              </>
-            )}
-          </View>
-
-          {/* Proper Text Link */}
-          <TouchableOpacity
-            style={styles.policyLinkRow}
-            onPress={() => setShowFullPolicy(prev => !prev)}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.policyLinkText}>
-              {showFullPolicy ? 'Hide ticketing rules ↑' : 'View all ticketing rules →'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Thin Divider Line */}
-          <View style={styles.policyHelpDivider} />
-
-          {/* Grievance / Need Help Horizontal Row */}
-          <TouchableOpacity
-            style={styles.helpActionRow}
-            onPress={handleCallHelpline}
-            activeOpacity={0.75}
-          >
-            <View style={styles.helpTextCol}>
-              <Text style={styles.helpHeading}>Need help?</Text>
-              <Text style={styles.helpSub}>Toll-free · 1800-233-0405</Text>
-            </View>
-            <View style={styles.helpCallAction}>
-              <Text style={styles.helpCallText}>Call →</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
+        <Button
+          variant="secondary"
+          label="Call helpline · 1800-233-0405"
+          icon={<Phone size={18} color={color.text} strokeWidth={2.2} />}
+          onPress={handleCallHelpline}
+          style={{ marginTop: space.xxl }}
+        />
+        <Text style={[st.meta, { textAlign: 'center', marginTop: space.sm }]}>Toll-free</Text>
       </ScrollView>
 
-      {/* --- STATION SEARCH PICKER MODAL --- */}
-      <Modal
-        visible={modalVisible}
-        animationType="none"
-        transparent={true}
-        onRequestClose={closePicker}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={closePicker}
-          />
-
-          <Animated.View
-            style={[
-              styles.drawerContainer,
-              { transform: [{ translateY: drawerSlideAnim }] },
-            ]}
-          >
-            {/* SEARCH HEADER */}
-            <View style={[styles.searchHeaderWrapper, { paddingTop: Math.max(insets.top, 14) }]}>
-              <View style={[styles.searchPillContainer, isSearchFocused && styles.searchPillFocused]}>
-                <TouchableOpacity
-                  onPress={closePicker}
-                  style={styles.searchBackBtn}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Back to fare calculator"
-                >
-                  <ArrowLeft size={20} color={TEXT_PRIMARY} strokeWidth={2.2} />
-                </TouchableOpacity>
-
+      <Modal visible={modalVisible} animationType="none" transparent onRequestClose={closePicker}>
+        <View style={st.overlay}>
+          <Animated.View style={[st.sheet, { transform: [{ translateY: drawerSlideAnim }] }]}>
+            <View style={[st.searchHeader, { paddingTop: Math.max(insets.top, space.md) }]}>
+              <IconButton icon={<ArrowLeft size={20} color={color.text} strokeWidth={2.2} />} onPress={closePicker} label="Back" />
+              <View style={[st.searchBox, isSearchFocused && st.searchBoxFocused]}>
+                <Search size={18} color={color.textTertiary} strokeWidth={2.2} />
                 <TextInput
-                  style={[styles.searchInputPill, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}]}
-                  placeholder={activePicker === 'from' ? 'Search Boarding Point' : 'Search Destination Point'}
-                  placeholderTextColor={TEXT_MUTED}
+                  style={[st.searchInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+                  placeholder={activePicker === 'from' ? 'Search boarding stop' : 'Search destination'}
+                  placeholderTextColor={color.textTertiary}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   onFocus={() => setIsSearchFocused(true)}
                   onBlur={() => setIsSearchFocused(false)}
-                  autoFocus={true}
+                  autoFocus
+                  accessibilityLabel="Search stops"
                 />
-
                 {searchQuery ? (
-                  <TouchableOpacity
-                    onPress={() => setSearchQuery('')}
-                    style={styles.searchClearBtn}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <X size={16} color={TEXT_SECONDARY} />
-                  </TouchableOpacity>
+                  <Tap onPress={() => setSearchQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+                    <X size={18} color={color.textTertiary} />
+                  </Tap>
                 ) : null}
               </View>
             </View>
-
-            {/* SECTION HEADING */}
-            <View style={styles.searchSectionHeaderRow}>
-              <Text style={styles.searchSectionTitle}>
-                {searchQuery ? 'Search Results' : 'Popular Stations near you'}
-              </Text>
-            </View>
-
-            {/* STATIONS LIST */}
-            <FlatList
-              data={filteredStops}
-              keyExtractor={item => item.id}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.drawerListContent}
-              renderItem={({ item }) => {
-                const isSelected =
-                  (activePicker === 'from' && fromStop === item.name) ||
-                  (activePicker === 'to' && toStop === item.name);
-
-                return (
-                  <TouchableOpacity
-                    style={[styles.drawerItemRow, isSelected && styles.drawerItemRowSelected]}
-                    onPress={() => selectStation(item)}
-                    activeOpacity={0.65}
-                  >
-                    <View style={styles.drawerItemInfoCol}>
-                      <View style={styles.drawerItemTitleRow}>
-                        <Text
-                          style={[
-                            styles.drawerItemName,
-                            isSelected && styles.drawerItemNameSelected,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {item.name}
-                        </Text>
-                        <View style={styles.drawerItemCodeBadge}>
-                          <Text style={styles.drawerItemCodeText}>{item.code}</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.drawerItemSub} numberOfLines={1}>
-                        {item.hindiName} · {item.landmark}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
-              ListEmptyComponent={
-                <View style={styles.drawerEmptyBox}>
-                  <Text style={styles.drawerEmptyText}>
-                    Koi station nahi mila "{searchQuery}" ke liye
-                  </Text>
-                  <Text style={styles.drawerEmptySub}>
-                    Try searching by stop name, landmark, or terminal code
-                  </Text>
-                </View>
-              }
+            <StopPickerList
+              stops={filteredStops}
+              allStops={stops}
+              searching={!!searchQuery.trim()}
+              query={searchQuery}
+              selectedName={activePicker === 'from' ? fromStop : toStop}
+              otherName={activePicker === 'from' ? toStop : fromStop}
+              otherLabel={activePicker === 'from' ? 'To' : 'From'}
+              onSelect={selectStation}
             />
           </Animated.View>
         </View>
@@ -560,527 +341,81 @@ export default function FaresScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
-  },
-  scrollView: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
-  },
-  container: {
-    padding: 16,
-    gap: 16,
-    paddingBottom: 120, // Clean breathing room for floating bottom nav dock
-  },
-  header: {
-    paddingHorizontal: 2,
-    marginTop: 2,
-  },
-  title: {
-    fontFamily: FONT.bold,
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-    marginTop: 2,
-  },
-
-  /* SECTION LABELS */
-  sectionHeaderLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-    paddingHorizontal: 2,
-  },
-
-  /* 2. FARE CALCULATOR HERO CARD */
-  calcSection: {},
-  calcCard: {
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  stationField: {
-    paddingVertical: 2,
-  },
-  fieldLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
-  fieldInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 2,
-  },
-  locationDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    marginRight: 9,
-  },
-  stationText: {
-    fontFamily: FONT.bold,
-    fontSize: 15.5,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.1,
-    flex: 1,
-  },
-  swapDividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 8,
-  },
-  swapDividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: BORDER_DIVIDER,
-  },
-  swapBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#F8F9FC',
-    borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 10,
-  },
-  resultSeparator: {
-    height: 1,
-    backgroundColor: BORDER_DIVIDER,
-    marginTop: 14,
-    marginBottom: 12,
-  },
-  fareResultCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 2,
-  },
-  farePriceHero: {
-    fontFamily: FONT.extraBold,
-    fontSize: 36,
-    fontWeight: '800',
-    color: PRIMARY,
-    letterSpacing: -0.6,
-    fontVariant: ['tabular-nums'],
-  },
-  fareRouteText: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    marginTop: 2,
-  },
-  fareTypeSub: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-    marginTop: 2,
-  },
-
-  /* 3. PAYMENT MODES SECTION */
-  paymentSection: {},
-  paymentGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  paymentModeCard: {
-    flex: 1,
-    backgroundColor: CARD_BG,
-    borderRadius: 16,
-    padding: 12,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  paymentIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  paymentModeTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    marginBottom: 3,
-  },
-  paymentModeDesc: {
-    fontFamily: FONT.regular,
-    fontSize: 11,
-    color: TEXT_SECONDARY,
-    lineHeight: 15,
-  },
-
-  /* 4. FARE GUIDE (DISTANCE SLABS TABLE) */
-  guideSection: {},
-  guideCard: {
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
+const st = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: color.bg },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
+  header: { marginHorizontal: -space.lg, paddingBottom: space.xxxl + space.xxl },
+  calc: { overflow: 'hidden', marginTop: -(space.xxxl + space.md) },
+  calcTop: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.md },
+  rails: { alignItems: 'center', marginRight: space.md, paddingVertical: space.xl },
+  railOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: color.text, backgroundColor: color.surface },
+  railLine: { width: 2, height: 36, backgroundColor: color.border, marginVertical: space.xs },
+  railDest: { width: 12, height: 12, borderRadius: 3, backgroundColor: color.primary },
+  field: { minHeight: 64, justifyContent: 'center', paddingVertical: space.sm },
+  fieldValue: { ...type.bodyStrong, color: color.text },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: color.border },
+  swapBtn: { marginLeft: space.sm, backgroundColor: color.surfaceMuted, borderWidth: 0 },
+  result: {
+    paddingVertical: space.xl,
+    paddingHorizontal: space.xl,
     overflow: 'hidden',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
+    backgroundColor: color.primary,
   },
-  guideTableHeader: {
-    flexDirection: 'row',
-    backgroundColor: '#F8F9FC',
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER_DIVIDER,
+  resultLabel: { ...type.caption, color: 'rgba(255,255,255,0.85)', maxWidth: '60%' },
+  fare: { ...type.display, fontSize: 52, lineHeight: 60, color: color.textOnPrimary, marginVertical: space.xs },
+  ring: {
+    position: 'absolute',
+    right: -50,
+    top: -60,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 26,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  guideThCol1: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    width: '38%',
-  },
-  guideThCol2: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    flex: 1,
-  },
-  guideThCol3: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    textAlign: 'right',
-    width: 45,
-  },
-  guideRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  guideRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER_DIVIDER,
-  },
-  slabRangeCol: {
-    width: '38%',
-    paddingRight: 6,
-  },
-  slabRangeText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-  },
-  slabNoteText: {
-    fontFamily: FONT.regular,
-    fontSize: 11,
-    color: TEXT_SECONDARY,
-    marginTop: 1,
-  },
-  slabExampleCol: {
-    flex: 1,
-    paddingRight: 6,
-  },
-  slabExampleText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: '#475569',
-  },
-  slabPriceCol: {
-    width: 45,
-    alignItems: 'flex-end',
-  },
-  slabPriceText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: PRIMARY,
-    fontVariant: ['tabular-nums'],
-  },
-
-  /* 5. PASSENGER RIGHTS & HELP CARD */
-  policyCard: {
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  policyHeaderBlock: {
-    marginBottom: 16,
-  },
-  policyTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  policyIconDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#EEF2FF',
+  glyph: { position: 'absolute', right: 6, bottom: -14, transform: [{ rotate: '-12deg' }] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.lg, paddingVertical: space.md },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: color.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  policyMainTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 15.5,
-    fontWeight: '700',
-    color: '#101828',
-    letterSpacing: -0.2,
-  },
-  policySubTitle: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    color: '#667085',
-    marginTop: 2,
-    paddingLeft: 32,
-  },
-  policyListContainer: {
-    gap: 14,
-  },
-  policyItemBlock: {},
-  policyItemHeading: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#101828',
-    marginBottom: 2,
-  },
-  policyItemDescription: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    color: '#667085',
-    lineHeight: 18,
-  },
-  policyLinkRow: {
-    marginTop: 14,
-    alignSelf: 'flex-start',
-  },
-  policyLinkText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    color: PRIMARY,
-    fontWeight: '600',
-  },
-  policyHelpDivider: {
-    height: 1,
-    backgroundColor: '#EDF2F7',
-    marginTop: 18,
-    marginBottom: 14,
-  },
-  helpActionRow: {
+  rowTitle: { ...type.bodyMedium, color: color.text },
+  meta: { ...type.caption, color: color.textSecondary },
+  slabFare: { ...type.bodyStrong, color: color.text },
+  more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52 },
+  link: { ...type.bodyMedium, color: color.primary },
+  overlay: { flex: 1, backgroundColor: color.scrim },
+  sheet: { flex: 1, backgroundColor: color.surface },
+  searchHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
+  searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: space.sm,
+    minHeight: 48,
+    borderRadius: radius.sm + 2,
+    backgroundColor: color.surfaceMuted,
+    paddingHorizontal: space.md,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  helpTextCol: {},
-  helpHeading: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#101828',
-  },
-  helpSub: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: '#667085',
-    marginTop: 2,
-  },
-  helpCallAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  helpCallText: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: PRIMARY,
-  },
-
-  /* MODAL STATION PICKER */
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    width: '100%',
-    height: '100%',
-  },
-  drawerContainer: {
-    backgroundColor: '#FFFFFF',
-    width: '100%',
-    maxWidth: 480,
-    height: '100%',
-    flex: 1,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    overflow: 'hidden',
-  },
-  searchHeaderWrapper: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F2F4F7',
-  },
-  searchPillContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F2F4F7',
-    borderRadius: 24,
-    paddingHorizontal: 12,
-    height: 46,
-  },
-  searchPillFocused: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: PRIMARY,
-  },
-  searchBackBtn: {
-    paddingRight: 10,
-  },
-  searchInputPill: {
-    flex: 1,
-    fontFamily: FONT.medium,
-    fontSize: 14.5,
-    color: TEXT_PRIMARY,
-    fontWeight: '500',
-    height: '100%',
-  },
-  searchClearBtn: {
-    padding: 6,
-  },
-  searchSectionHeaderRow: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 6,
-    backgroundColor: '#FFFFFF',
-  },
-  searchSectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-  },
-  drawerListContent: {
-    paddingBottom: 40,
-  },
-  drawerItemRow: {
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F2F4F7',
-    backgroundColor: '#FFFFFF',
-  },
-  drawerItemRowSelected: {
-    backgroundColor: PRIMARY_LIGHT,
-  },
-  drawerItemInfoCol: {
-    width: '100%',
-  },
-  drawerItemTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 3,
-  },
-  drawerItemName: {
-    fontFamily: FONT.medium,
-    fontSize: 14.5,
-    fontWeight: '600',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.1,
-    flex: 1,
-    marginRight: 8,
-  },
-  drawerItemNameSelected: {
-    fontFamily: FONT.bold,
-    color: PRIMARY,
-    fontWeight: '700',
-  },
-  drawerItemCodeBadge: {
-    backgroundColor: '#F2F4F7',
-    paddingHorizontal: 7,
+  searchBoxFocused: { borderColor: color.primary, backgroundColor: color.surface },
+  searchInput: { flex: 1, ...type.body, color: color.text, paddingVertical: space.sm },
+  sheetSection: { ...type.overline, color: color.textTertiary, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  code: {
+    ...type.captionStrong,
+    color: color.textSecondary,
+    backgroundColor: color.surfaceMuted,
+    paddingHorizontal: space.sm,
     paddingVertical: 2,
     borderRadius: 6,
+    overflow: 'hidden',
   },
-  drawerItemCodeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#344054',
-    letterSpacing: 0.3,
-  },
-  drawerItemSub: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: TEXT_SECONDARY,
-    fontWeight: '400',
-  },
-  drawerEmptyBox: {
-    padding: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerEmptyText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    color: TEXT_PRIMARY,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  drawerEmptySub: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    color: TEXT_SECONDARY,
-    textAlign: 'center',
-  },
+  empty: { padding: space.xxl, alignItems: 'center', gap: space.xs },
 });

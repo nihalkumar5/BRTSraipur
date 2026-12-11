@@ -39,7 +39,7 @@ export default function BusLoadingScreen({
   const progressAnim = useRef(new Animated.Value(0.12)).current;
   const containerFadeAnim = useRef(new Animated.Value(1)).current;
 
-  const [statusText, setStatusText] = useState('Connecting routes & live stations...');
+  const [statusText, setStatusText] = useState('Loading routes & stops...');
   const startTimeRef = useRef<number>(Date.now());
   const isExitingRef = useRef<boolean>(false);
   const activeLoopsRef = useRef<{ stop: () => void }[]>([]);
@@ -133,11 +133,11 @@ export default function BusLoadingScreen({
     }).start();
 
     const t1 = setTimeout(() => {
-      setStatusText('Syncing Raipur BRTS GPS telemetry...');
+      setStatusText('Loading today’s timetable...');
     }, 750);
 
     const t2 = setTimeout(() => {
-      setStatusText('Connecting live station departures...');
+      setStatusText('Preparing departures...');
     }, 1700);
 
     return () => {
@@ -156,7 +156,7 @@ export default function BusLoadingScreen({
     if (isExitingRef.current) return;
     isExitingRef.current = true;
 
-    setStatusText('Ready for your journey ✨');
+    setStatusText('Ready for your journey');
 
     // Complete the progress bar to 100%
     Animated.timing(progressAnim, {

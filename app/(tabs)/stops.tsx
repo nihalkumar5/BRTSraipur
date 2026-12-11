@@ -1,30 +1,8 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  Modal,
-  Linking,
-  BackHandler,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, ScrollView, Platform, Modal, Linking, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import {
-  Search,
-  X,
-  MapPin,
-  Bus,
-  Navigation,
-  ArrowRight,
-  Clock,
-  ChevronRight,
-  CheckCircle2,
-} from 'lucide-react-native';
+import { Search, X, MapPin, Navigation, ChevronRight, Check } from 'lucide-react-native';
 import {
   stops,
   getStationDepartures,
@@ -34,19 +12,17 @@ import {
   StationDeparture,
 } from '../../src/services/tracker';
 import { Stop } from '../../src/types';
-import { FONT } from '../../src/theme/typography';
+import RouteBadge, { isLadiesTrip, LadiesTag } from '../../src/components/RouteBadge';
+import { Tap, Card, IconButton, Button, Chip, SectionHeader, PageHeader, ART } from '../../src/components/ui';
+import { color, radius, routeColor, space, type } from '../../src/theme/tokens';
+import { PulseDot, Rise } from '../../src/components/Motion';
 
-// DESIGN SYSTEM TOKENS (CONSISTENT WITH HOME / BUS TRACK PAGE)
-const PRIMARY = '#18258F';
-const PRIMARY_LIGHT = 'rgba(24, 37, 143, 0.08)';
-const PRIMARY_DARK = '#101A72';
-const BG_COLOR = '#F8F6F0';
-const CARD_BG = '#FFFFFF';
-const TEXT_PRIMARY = '#0B132B';
-const TEXT_SECONDARY = '#64748B';
-const TEXT_MUTED = '#94A3B8';
-const BORDER_COLOR = '#EDF2F7';
-const LIVE_GREEN = '#10B981';
+const FILTERS: { id: 'all' | 'hub' | 'hospital' | 'campus'; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'hub', label: 'Interchanges' },
+  { id: 'hospital', label: 'Hospitals' },
+  { id: 'campus', label: 'Campuses' },
+];
 
 export default function AllStopsScreen() {
   const router = useRouter();
@@ -184,826 +160,297 @@ export default function AllStopsScreen() {
 
   // Format clean human ETA string
   const formatEta = (diffMins: number): string => {
-    if (diffMins === 0) return 'Due now';
+    if (diffMins === 0) return 'Now';
     if (diffMins > 60) {
       const hrs = Math.floor(diffMins / 60);
       const rem = diffMins % 60;
       return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
     }
-    return `in ${diffMins}m`;
+    return `${diffMins} min`;
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* 1. HEADER (CLEAN DIRECTORY STYLE) */}
-      <View style={styles.header}>
-        <View style={styles.headerTitleRow}>
-          <Text style={styles.title}>Stations & Shelters</Text>
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{stops.length}</Text>
-          </View>
-        </View>
-        <Text style={styles.subtitle}>
-          Live departure boards & directions for Raipur BRTS shelters
-        </Text>
-
-        {/* 2. SEARCH BOX */}
-        <View style={[styles.searchBar, isFocused && styles.searchBarFocused]}>
-          <Search size={16} color={isFocused ? PRIMARY : TEXT_SECONDARY} />
+    <SafeAreaView style={st.safeArea} edges={[]}>
+      <PageHeader art={ART.pin} title="Stops" subtitle={`${stops.length} BRTS shelters · tap one for departures`}>
+        <View style={[st.searchBox, isFocused && st.searchBoxFocused]}>
+          <Search size={18} color={color.textTertiary} strokeWidth={2.2} />
           <TextInput
-            style={[styles.searchInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}]}
-            placeholder="Search stations, hospitals..."
-            placeholderTextColor={TEXT_MUTED}
+            style={[st.searchInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+            placeholder="Search stop, landmark or code"
+            placeholderTextColor={color.textTertiary}
             value={search}
             onChangeText={setSearch}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
+            accessibilityLabel="Search stops"
           />
           {search ? (
-            <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <X size={15} color={TEXT_SECONDARY} />
-            </TouchableOpacity>
+            <Tap onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Clear search">
+              <X size={18} color={color.textTertiary} />
+            </Tap>
           ) : null}
         </View>
-
-        {/* 3. FILTERS (MATCHING SCHEDULE / TIMETABLE TAB CHIPS STYLE) */}
-        <View style={styles.filterRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterContent}
-          >
-            <TouchableOpacity
-              style={[styles.filterTab, filter === 'all' && styles.filterTabActive]}
-              onPress={() => setFilter('all')}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.filterTabText, filter === 'all' && styles.filterTabTextActive]}>
-                All
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.filterTab, filter === 'hub' && styles.filterTabActive]}
-              onPress={() => setFilter('hub')}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.filterTabText, filter === 'hub' && styles.filterTabTextActive]}>
-                Interchange
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.filterTab, filter === 'hospital' && styles.filterTabActive]}
-              onPress={() => setFilter('hospital')}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.filterTabText, filter === 'hospital' && styles.filterTabTextActive]}>
-                Hospitals
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.filterTab, filter === 'campus' && styles.filterTabActive]}
-              onPress={() => setFilter('campus')}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.filterTabText, filter === 'campus' && styles.filterTabTextActive]}>
-                Campuses
-              </Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
+      </PageHeader>
+      <View style={st.header}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipRow}>
+          {FILTERS.map(f => (
+            <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />
+          ))}
+        </ScrollView>
       </View>
 
-      {/* 4. STATION LIST ITEMS (CLEAN DIRECTORY ROWS WITH ZERO CHROMATIC CLUTTER) */}
       <FlatList
-        style={styles.flatList}
         data={filtered}
         keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={st.listContent}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => {
-          const nextDepartures = getStationDepartures(item.name, nowMins);
-          const nextBus = nextDepartures.length > 0 ? nextDepartures[0] : null;
-          const routes = getRoutesServingStation(item.name);
-
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <View style={st.empty}>
+            <Text style={st.rowTitle}>No stops match "{search}"</Text>
+            <Text style={st.meta}>Try another name, landmark or code.</Text>
+          </View>
+        }
+        renderItem={({ item, index }) => {
+          const nextBus = getStationDepartures(item.name, nowMins)[0];
+          const first = index === 0;
+          const last = index === filtered.length - 1;
           return (
-            <TouchableOpacity
-              style={styles.stationCard}
+            <Rise delay={index < 10 ? index * 45 : 0}>
+            <Tap
+              style={[st.row, first && st.rowFirst, last && st.rowLast, !last && st.rowDivider]}
+              pressedStyle={st.rowPressed}
               onPress={() => setSelectedStop(item)}
-              activeOpacity={0.72}
+              accessibilityLabel={`${item.name}${nextBus ? `, next bus ${nextBus.route} ${formatEta(nextBus.diffMins)}` : ''}`}
             >
-              {/* STATION NAME & CODE */}
-              <View style={styles.stationTopRow}>
-                <Text style={styles.stationNameText} numberOfLines={1}>
+              <View style={[st.codeAvatar, nextBus && { backgroundColor: routeColor(nextBus.route) + '14' }]}>
+                <Text style={[st.codeAvatarText, nextBus && { color: routeColor(nextBus.route) }]}>{item.code}</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={st.rowTitle} numberOfLines={1}>
                   {item.name}
                 </Text>
-                <Text style={styles.stationCodeBadge}>{item.code}</Text>
-              </View>
-
-              {/* HINDI LOCAL NAME */}
-              {item.hindiName ? (
-                <Text style={styles.stationHindiText}>{item.hindiName}</Text>
-              ) : null}
-
-              {/* LANDMARK LOCATION */}
-              <View style={styles.stationLocationRow}>
-                <Text style={styles.locationSymbol}>⌖</Text>
-                <Text style={styles.stationLocationText} numberOfLines={1}>
-                  {item.landmark}
-                </Text>
-              </View>
-
-              {/* NEXT BUS INFORMATION (TYPOGRAPHY HIERARCHY, CALM GREEN LIVE DOT) */}
-              {nextBus ? (
-                <View style={styles.nextBusSection}>
-                  <Text style={styles.nextBusPreLabel}>Next bus</Text>
-                  <View style={styles.nextBusDataRow}>
-                    <Text style={styles.nextBusRouteTime}>
-                      {nextBus.route} · {nextBus.departureTime}
+                {nextBus ? (
+                  <View style={st.nextRow}>
+                    <PulseDot color={routeColor(nextBus.route)} size={6} />
+                    <Text style={st.meta} numberOfLines={1}>
+                      {nextBus.route} → {nextBus.destination}
                     </Text>
-                    <View style={styles.nextBusEtaWrapper}>
-                      <Text style={styles.nextBusEtaText}>{formatEta(nextBus.diffMins)}</Text>
-                      <View style={styles.liveGreenDot} />
-                    </View>
+                    {isLadiesTrip(nextBus.tripId) ? <LadiesTag /> : null}
                   </View>
+                ) : (
+                  <Text style={st.meta}>No more buses today</Text>
+                )}
+              </View>
+              {nextBus ? (
+                <View style={st.etaCol}>
+                  <Text style={st.eta}>{nextBus.isNextDay ? 'Tmrw' : formatEta(nextBus.diffMins)}</Text>
+                  <Text style={st.etaTime}>{nextBus.departureTime}</Text>
                 </View>
               ) : null}
-
-              {/* ROUTE NUMBERS & LIVE BOARD CTA */}
-              <View style={styles.stationFooterRow}>
-                <View style={styles.routesRow}>
-                  {routes.slice(0, 4).map(r => (
-                    <Text key={r} style={styles.routeNumberText}>
-                      {r}
-                    </Text>
-                  ))}
-                  {routes.length > 4 ? (
-                    <Text style={styles.routesMoreText}>+{routes.length - 4}</Text>
-                  ) : null}
-                </View>
-
-                <View style={styles.liveBoardLink}>
-                  <Text style={styles.liveBoardText}>Live board →</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
+            </Tap>
+            </Rise>
           );
         }}
       />
 
-      {/* 5. INTERACTIVE STATION DEPARTURE & DETAILS MODAL */}
-      <Modal
-        visible={!!selectedStop}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setSelectedStop(null)}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalBackdropTap}
-            activeOpacity={1}
-            onPress={() => setSelectedStop(null)}
-          />
-          {selectedStop && (
-            <View style={styles.modalContainer}>
-              {/* HANDLE DRAG BAR */}
-              <View style={styles.modalDragHandle} />
-
-              {/* MODAL HEADER */}
-              <View style={styles.modalHeaderRow}>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.modalTitleRow}>
-                    <Text style={styles.modalTitleText}>{selectedStop.name}</Text>
-                    <Text style={styles.stationCodeBadge}>{selectedStop.code}</Text>
-                  </View>
-                  <Text style={styles.stationHindiText}>{selectedStop.hindiName}</Text>
-                  <View style={styles.stationLocationRow}>
-                    <Text style={styles.locationSymbol}>⌖</Text>
-                    <Text style={styles.stationLocationText}>{selectedStop.landmark}</Text>
-                  </View>
+      <Modal visible={!!selectedStop} animationType="slide" transparent onRequestClose={() => setSelectedStop(null)}>
+        <View style={st.overlay}>
+          <Tap style={StyleSheet.absoluteFill} pressedStyle={null} onPress={() => setSelectedStop(null)} accessibilityLabel="Close" />
+          {selectedStop ? (
+            <View style={st.sheet}>
+              <View style={st.handle} />
+              <View style={st.sheetHeader}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={st.sheetTitle}>{selectedStop.name}</Text>
+                  <Text style={st.meta}>
+                    {selectedStop.hindiName} · {selectedStop.code}
+                  </Text>
+                  <Text style={st.meta}>{selectedStop.landmark}</Text>
                 </View>
-
-                <TouchableOpacity
-                  style={styles.modalCloseBtn}
-                  onPress={() => setSelectedStop(null)}
-                >
-                  <X size={18} color={TEXT_SECONDARY} />
-                </TouchableOpacity>
+                <IconButton icon={<X size={20} color={color.textSecondary} />} onPress={() => setSelectedStop(null)} label="Close" />
               </View>
 
-              {/* ACTION BUTTONS (PLAN JOURNEY / GET DIRECTIONS) */}
-              <View style={styles.modalActionButtonsRow}>
-                <TouchableOpacity
-                  style={styles.actionBtnPrimary}
-                  onPress={() => planFromHere(selectedStop.name)}
-                  activeOpacity={0.8}
-                >
-                  <Bus size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.actionBtnPrimaryText}>Board Here</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.actionBtnSecondary}
-                  onPress={() => planToHere(selectedStop.name)}
-                  activeOpacity={0.8}
-                >
-                  <ArrowRight size={14} color={PRIMARY} style={{ marginRight: 6 }} />
-                  <Text style={styles.actionBtnSecondaryText}>Go Here</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.actionBtnNav}
+              <View style={st.actions}>
+                <Button label="Board here" onPress={() => planFromHere(selectedStop.name)} style={{ flex: 1 }} />
+                <Button variant="secondary" label="Go here" onPress={() => planToHere(selectedStop.name)} style={{ flex: 1 }} />
+                <IconButton
+                  icon={<Navigation size={20} color={color.text} strokeWidth={2.2} />}
                   onPress={() => openNavigation(selectedStop)}
-                  activeOpacity={0.8}
-                >
-                  <Navigation size={14} color="#059669" style={{ marginRight: 5 }} />
-                  <Text style={styles.actionBtnNavText}>Maps</Text>
-                </TouchableOpacity>
+                  label="Directions in maps"
+                  style={st.mapsBtn}
+                />
               </View>
 
-              {/* LIVE DEPARTURES BOARD TABLE */}
-              <View style={styles.departuresSection}>
-                <View style={styles.departuresHeaderRow}>
-                  <Clock size={14} color={PRIMARY} style={{ marginRight: 6 }} />
-                  <Text style={styles.departuresHeaderTitle}>Live Station Departures</Text>
-                </View>
-
-                <ScrollView
-                  style={styles.departuresScroll}
-                  showsVerticalScrollIndicator={false}
-                >
+              <ScrollView contentContainerStyle={st.sheetBody} showsVerticalScrollIndicator={false}>
+                <SectionHeader title="Departures" />
+                <Card>
                   {selectedStopDepartures.length > 0 ? (
                     selectedStopDepartures.map((dep, idx) => (
-                      <View key={idx} style={styles.departureItemRow}>
-                        <View style={styles.depRouteCol}>
-                          <Text style={styles.depRouteNumber}>{dep.route}</Text>
-                        </View>
-
-                        <View style={styles.depDestCol}>
-                          <Text style={styles.depDestText} numberOfLines={1}>
-                            ➔ {dep.destination}
+                      <View
+                        key={`${dep.tripId}_${idx}`}
+                        style={[st.depRow, idx < selectedStopDepartures.length - 1 && st.rowDivider]}
+                      >
+                        <RouteBadge route={dep.route} size="sm" tripId={dep.tripId} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={st.rowTitle} numberOfLines={1}>
+                            to {dep.destination}
                           </Text>
-                          <Text style={styles.depTimeText}>{dep.departureTime}</Text>
+                          <Text style={st.meta}>{dep.departureTime}</Text>
                         </View>
-
-                        <View style={styles.depEtaCol}>
-                          <Text style={styles.depEtaText}>
-                            {dep.diffMins === 0 ? 'NOW' : `${dep.diffMins}m`}
-                          </Text>
-                          <View style={styles.liveGreenDot} />
-                        </View>
+                        <Text style={st.eta}>{dep.isNextDay ? 'Tomorrow' : formatEta(dep.diffMins)}</Text>
                       </View>
                     ))
                   ) : (
-                    <View style={styles.noDeparturesBox}>
-                      <Text style={styles.noDeparturesText}>
-                        No further departures scheduled today. Check morning services tomorrow.
-                      </Text>
+                    <View style={st.empty}>
+                      <Text style={st.rowTitle}>No more buses today</Text>
+                      <Text style={st.meta}>Morning services start again tomorrow.</Text>
                     </View>
                   )}
-                </ScrollView>
-              </View>
+                </Card>
+                <Text style={[st.meta, { marginTop: space.sm }]}>Times are from the official timetable.</Text>
 
-              {/* STATION AMENITIES & FACILITIES */}
-              {selectedStop.facilities && selectedStop.facilities.length > 0 ? (
-                <View style={styles.modalFacilitiesBox}>
-                  <Text style={styles.modalFacilitiesTitle}>SHELTER FACILITIES</Text>
-                  <View style={styles.modalFacilitiesRow}>
-                    {selectedStop.facilities.map((fac, idx) => (
-                      <View key={idx} style={styles.modalFacilityChip}>
-                        <CheckCircle2 size={11} color={LIVE_GREEN} style={{ marginRight: 4 }} />
-                        <Text style={styles.modalFacilityText}>{fac}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ) : null}
+                {selectedStopRoutes.length > 0 ? (
+                  <>
+                    <SectionHeader title="Routes stopping here" />
+                    <View style={st.wrap}>
+                      {selectedStopRoutes.map(r => (
+                        <RouteBadge key={r} route={r} />
+                      ))}
+                    </View>
+                  </>
+                ) : null}
 
-              {/* NEARBY SHELTERS & WALKING DISTANCES */}
-              <View style={styles.modalNearbyBox}>
-                <Text style={styles.modalFacilitiesTitle}>NEARBY STATIONS & WALKING DISTANCES</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modalNearbyRow}>
-                  {getNearbyStations(selectedStop.name, 3.0).slice(0, 5).map((ns, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      style={styles.modalNearbyChip}
-                      onPress={() => setSelectedStop(ns.stop)}
-                      activeOpacity={0.7}
-                    >
-                      <MapPin size={11} color={PRIMARY} />
-                      <Text style={styles.modalNearbyName}>{ns.stop.shortName}</Text>
-                      <Text style={styles.modalNearbyDist}>
-                        ({ns.routeTimeMins ? `${ns.routeTimeMins}m on route` : `${ns.distanceFormatted} · ~${ns.walkingMins}m`})
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
+                {selectedStop.facilities?.length ? (
+                  <>
+                    <SectionHeader title="At this shelter" />
+                    <View style={st.wrap}>
+                      {selectedStop.facilities.map(fac => (
+                        <View key={fac} style={st.facility}>
+                          <Check size={14} color={color.success} strokeWidth={2.6} />
+                          <Text style={st.facilityText}>{fac}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </>
+                ) : null}
+
+                {(() => {
+                  const nearby = getNearbyStations(selectedStop.name, 3.0).slice(0, 5);
+                  if (!nearby.length) return null;
+                  return (
+                    <>
+                      <SectionHeader title="Nearby stops" />
+                      <Card>
+                        {nearby.map((ns, idx) => (
+                          <Tap
+                            key={ns.stop.id}
+                            style={[st.depRow, idx < nearby.length - 1 && st.rowDivider]}
+                            onPress={() => setSelectedStop(ns.stop)}
+                            accessibilityLabel={`Open ${ns.stop.name}`}
+                          >
+                            <MapPin size={18} color={color.textSecondary} strokeWidth={2.2} />
+                            <Text style={[st.rowTitle, { flex: 1 }]} numberOfLines={1}>
+                              {ns.stop.shortName}
+                            </Text>
+                            <Text style={st.meta}>
+                              {ns.routeTimeMins ? `${ns.routeTimeMins} min by bus` : `${ns.walkingMins} min walk`}
+                            </Text>
+                            <ChevronRight size={18} color={color.borderStrong} />
+                          </Tap>
+                        ))}
+                      </Card>
+                    </>
+                  );
+                })()}
+              </ScrollView>
             </View>
-          )}
+          ) : null}
         </View>
       </Modal>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
-  },
-  flatList: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 14,
-    backgroundColor: BG_COLOR,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER_COLOR,
-  },
-  headerTitleRow: {
+const st = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: color.bg },
+  header: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
+  searchBox: {
+    marginTop: space.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: space.sm,
+    minHeight: 48,
+    borderRadius: radius.sm + 2,
+    backgroundColor: color.surface,
+    paddingHorizontal: space.md,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  title: {
-    fontFamily: FONT.bold,
-    fontSize: 24,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.4,
+  searchBoxFocused: { borderColor: color.primary, borderWidth: 2, paddingHorizontal: space.md - 1 },
+  searchInput: { flex: 1, ...type.body, color: color.text, paddingVertical: space.sm },
+  chipRow: { gap: space.sm },
+  listContent: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: color.surface,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
   },
-  countBadge: {
-    backgroundColor: '#F2F4F7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  countBadgeText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#344054',
-    fontVariant: ['tabular-nums'],
-  },
-  subtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '400',
-    color: TEXT_SECONDARY,
-    marginTop: 3,
-    marginBottom: 14,
-  },
-  searchBar: {
+  rowFirst: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, borderTopWidth: StyleSheet.hairlineWidth },
+  rowLast: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  rowPressed: { backgroundColor: color.surfaceMuted },
+  codeAvatar: {
+    width: 44,
     height: 44,
-    flexDirection: 'row',
+    borderRadius: radius.sm,
+    backgroundColor: color.surfaceMuted,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    marginBottom: 12,
+    justifyContent: 'center',
   },
-  searchBarFocused: {
-    borderColor: PRIMARY,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontFamily: FONT.medium,
-    fontSize: 14,
-    color: TEXT_PRIMARY,
-    fontWeight: '500',
-  },
-  filterRow: {
-    marginTop: 2,
-    marginBottom: 4,
-  },
-  filterContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 2,
-  },
-  filterTab: {
-    paddingHorizontal: 13,
-    paddingVertical: 6.5,
-    borderRadius: 18,
-    backgroundColor: CARD_BG,
-    borderWidth: 1,
-    borderColor: BORDER_COLOR,
-  },
-  filterTabActive: {
-    backgroundColor: PRIMARY_LIGHT,
-    borderColor: PRIMARY,
-  },
-  filterTabText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-  },
-  filterTabTextActive: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: PRIMARY,
-  },
-
-  /* STATION DIRECTORY ITEMS */
-  listContent: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 90,
-    gap: 12,
-  },
-  stationCard: {
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    padding: 16,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  stationTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  stationNameText: {
-    fontFamily: FONT.bold,
-    fontSize: 16,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    flex: 1,
-    marginRight: 8,
-  },
-  stationCodeBadge: {
-    fontFamily: FONT.bold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#344054',
-    backgroundColor: '#F2F4F7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    letterSpacing: 0.5,
-  },
-  stationHindiText: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    fontWeight: '400',
-    color: TEXT_SECONDARY,
-    marginTop: 2,
-  },
-  stationLocationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  locationSymbol: {
-    fontSize: 12,
-    color: TEXT_MUTED,
-    marginRight: 5,
-  },
-  stationLocationText: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    fontWeight: '400',
-    color: TEXT_SECONDARY,
-    flex: 1,
-  },
-
-  /* NEXT BUS CLEAN TYPOGRAPHY (NO LOUD GREEN CONTAINER) */
-  nextBusSection: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#F2F4F7',
-  },
-  nextBusPreLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  nextBusDataRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  nextBusRouteTime: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-  },
-  nextBusEtaWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  nextBusEtaText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    color: TEXT_PRIMARY,
-    fontVariant: ['tabular-nums'],
-  },
-  liveGreenDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: LIVE_GREEN,
-  },
-
-  /* ROUTE NUMBERS & CTA FOOTER */
-  stationFooterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#F2F4F7',
-  },
-  routesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  routeNumberText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#344054',
-    backgroundColor: '#F8F9FC',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 6,
-  },
-  routesMoreText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-  },
-  liveBoardLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  liveBoardText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    color: PRIMARY,
-  },
-
-  /* MODAL */
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(16, 24, 40, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalBackdropTap: {
-    flex: 1,
-  },
-  modalContainer: {
-    backgroundColor: CARD_BG,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
-    maxHeight: '85%',
-  },
-  modalDragHandle: {
-    width: 36,
-    height: 4,
-    backgroundColor: '#D0D5DD',
-    borderRadius: 2,
+  codeAvatarText: { ...type.captionStrong, color: color.textSecondary },
+  rowTitle: { ...type.bodyMedium, color: color.text },
+  meta: { ...type.caption, color: color.textSecondary },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  etaCol: { alignItems: 'flex-end' },
+  eta: { ...type.bodyStrong, color: color.text },
+  etaTime: { ...type.caption, color: color.textTertiary },
+  empty: { padding: space.xxl, alignItems: 'center', gap: space.xs },
+  overlay: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: color.bg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    maxHeight: '90%',
+    width: '100%',
+    maxWidth: 480,
     alignSelf: 'center',
-    marginBottom: 12,
   },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  modalTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalTitleText: {
-    fontFamily: FONT.bold,
-    fontSize: 18,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-  },
-  modalCloseBtn: {
-    padding: 6,
-  },
-  modalActionButtonsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  actionBtnPrimary: {
-    flex: 1,
+  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: color.borderStrong, alignSelf: 'center', marginTop: space.sm },
+  sheetHeader: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md },
+  sheetTitle: { ...type.heading, color: color.text },
+  actions: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg },
+  mapsBtn: { width: 48, height: 48, borderRadius: radius.sm + 2 },
+  sheetBody: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
+  depRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  facility: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: PRIMARY,
-    height: 40,
-    borderRadius: 10,
-  },
-  actionBtnPrimaryText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  actionBtnSecondary: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F2F4F7',
-    height: 40,
-    borderRadius: 10,
-  },
-  actionBtnSecondaryText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    color: PRIMARY,
-  },
-  actionBtnNav: {
-    width: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ECFDF5',
-    height: 40,
-    borderRadius: 10,
-  },
-  actionBtnNavText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#059669',
-  },
-  departuresSection: {
-    borderTopWidth: 1,
-    borderTopColor: BORDER_COLOR,
-    paddingTop: 14,
-  },
-  departuresHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  departuresHeaderTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-  },
-  departuresScroll: {
-    maxHeight: 220,
-  },
-  departureItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F2F4F7',
-  },
-  depRouteCol: {
-    width: 60,
-  },
-  depRouteNumber: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: PRIMARY,
-  },
-  depDestCol: {
-    flex: 1,
-    paddingHorizontal: 8,
-  },
-  depDestText: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: TEXT_PRIMARY,
-  },
-  depTimeText: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    fontWeight: '400',
-    color: TEXT_SECONDARY,
-    marginTop: 1,
-  },
-  depEtaCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  depEtaText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    fontVariant: ['tabular-nums'],
-  },
-  noDeparturesBox: {
-    paddingVertical: 20,
-    alignItems: 'center',
-  },
-  noDeparturesText: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    color: TEXT_SECONDARY,
-    textAlign: 'center',
-  },
-  modalFacilitiesBox: {
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: BORDER_COLOR,
-  },
-  modalFacilitiesTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    letterSpacing: 0.6,
-    marginBottom: 8,
-  },
-  modalFacilitiesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  modalFacilityChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8F9FC',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  modalFacilityText: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: '#344054',
-  },
-  modalNearbyBox: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: BORDER_COLOR,
-  },
-  modalNearbyRow: {
-    gap: 8,
-  },
-  modalNearbyChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#F8F9FC',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    minHeight: 32,
+    borderRadius: radius.pill,
+    backgroundColor: color.surface,
     borderWidth: 1,
-    borderColor: '#EAECF0',
+    borderColor: color.border,
   },
-  modalNearbyName: {
-    fontFamily: FONT.bold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: PRIMARY,
-  },
-  modalNearbyDist: {
-    fontFamily: FONT.regular,
-    fontSize: 11,
-    color: TEXT_SECONDARY,
-  },
+  facilityText: { ...type.caption, color: color.text },
 });

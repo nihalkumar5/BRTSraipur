@@ -24,8 +24,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Raipur BRTS Guide" />
         <meta name="application-name" content="Raipur BRTS Guide" />
-        <meta name="theme-color" content="#18258F" />
-        <meta name="msapplication-TileColor" content="#18258F" />
+        <meta name="theme-color" content="#1F4FD8" />
+        <meta name="msapplication-TileColor" content="#1F4FD8" />
 
         {/* High Resolution Favicons & PWA Icons */}
         <link rel="shortcut icon" href="/favicon.ico" />
@@ -54,7 +54,7 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html: `
               html, body, #root {
-                background-color: #F8F6F0;
+                background-color: #F5F6F8;
                 margin: 0;
                 overflow: hidden;
                 overscroll-behavior: none;

@@ -74,7 +74,7 @@
         "mins": 415
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "7:08 AM",
         "mins": 428
       },
@@ -171,7 +171,7 @@
         "mins": 475
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:08 AM",
         "mins": 488
       },
@@ -360,7 +360,7 @@
         "mins": 535
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:08 AM",
         "mins": 548
       },
@@ -733,7 +733,7 @@
         "mins": 595
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "10:08 AM",
         "mins": 608
       },
@@ -845,7 +845,8 @@
         "mins": 612
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WD_UP_101_19_595",
@@ -1014,7 +1015,7 @@
         "mins": 655
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "11:08 AM",
         "mins": 668
       },
@@ -1203,7 +1204,7 @@
         "mins": 715
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "12:08 PM",
         "mins": 728
       },
@@ -1392,7 +1393,7 @@
         "mins": 775
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "1:08 PM",
         "mins": 788
       },
@@ -1581,7 +1582,7 @@
         "mins": 835
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "2:08 PM",
         "mins": 848
       },
@@ -1770,7 +1771,7 @@
         "mins": 895
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "3:08 PM",
         "mins": 908
       },
@@ -1959,7 +1960,7 @@
         "mins": 955
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "4:08 PM",
         "mins": 968
       },
@@ -2148,7 +2149,7 @@
         "mins": 1015
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "5:08 PM",
         "mins": 1028
       },
@@ -2511,7 +2512,7 @@
         "mins": 1075
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "6:08 PM",
         "mins": 1088
       },
@@ -2807,7 +2808,8 @@
         "mins": 1182
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WD_UP_101_41_1105",
@@ -2884,7 +2886,7 @@
         "mins": 1135
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "7:08 PM",
         "mins": 1148
       },
@@ -3073,7 +3075,7 @@
         "mins": 1195
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:08 PM",
         "mins": 1208
       },
@@ -3262,7 +3264,7 @@
         "mins": 1249
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:02 PM",
         "mins": 1262
       },
@@ -3610,7 +3612,7 @@
         "mins": 511
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:41 AM",
         "mins": 521
       },
@@ -3894,7 +3896,8 @@
         "mins": 584
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WD_DN_202_6_510",
@@ -4120,7 +4123,7 @@
         "mins": 571
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:41 AM",
         "mins": 581
       },
@@ -4538,7 +4541,7 @@
         "mins": 631
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "10:41 AM",
         "mins": 641
       },
@@ -4941,7 +4944,7 @@
         "mins": 691
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "11:41 AM",
         "mins": 701
       },
@@ -5284,7 +5287,7 @@
         "mins": 751
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "12:41 PM",
         "mins": 761
       },
@@ -5513,7 +5516,7 @@
         "mins": 811
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "1:41 PM",
         "mins": 821
       },
@@ -5742,7 +5745,7 @@
         "mins": 871
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "2:41 PM",
         "mins": 881
       },
@@ -5971,7 +5974,7 @@
         "mins": 931
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "3:41 PM",
         "mins": 941
       },
@@ -6200,7 +6203,7 @@
         "mins": 991
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "4:41 PM",
         "mins": 1001
       },
@@ -6429,7 +6432,7 @@
         "mins": 1051
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "5:41 PM",
         "mins": 1061
       },
@@ -6733,7 +6736,8 @@
         "mins": 1180
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WD_DN_201_33_1080",
@@ -6765,7 +6769,7 @@
         "mins": 1111
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "6:41 PM",
         "mins": 1121
       },
@@ -6845,11 +6849,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "7:00 PM",
-    "arrivalTime": "8:19 PM",
+    "arrivalTime": "8:20 PM",
     "departureMins": 1140,
-    "arrivalMins": 1219,
+    "arrivalMins": 1220,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -6867,7 +6871,7 @@
         "mins": 1171
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "7:41 PM",
         "mins": 1181
       },
@@ -6915,6 +6919,11 @@
         "stop": "Balco Medical Centre",
         "time": "8:19 PM",
         "mins": 1219
+      },
+      {
+        "stop": "HNLU",
+        "time": "8:20 PM",
+        "mins": 1220
       }
     ],
     "routeType": "trunk"
@@ -7024,11 +7033,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "7:30 PM",
-    "arrivalTime": "8:49 PM",
+    "arrivalTime": "8:50 PM",
     "departureMins": 1170,
-    "arrivalMins": 1249,
+    "arrivalMins": 1250,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -7089,6 +7098,11 @@
         "stop": "Balco Medical Centre",
         "time": "8:49 PM",
         "mins": 1249
+      },
+      {
+        "stop": "HNLU",
+        "time": "8:50 PM",
+        "mins": 1250
       }
     ],
     "routeType": "trunk"
@@ -7101,11 +7115,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "8:00 PM",
-    "arrivalTime": "9:19 PM",
+    "arrivalTime": "9:20 PM",
     "departureMins": 1200,
-    "arrivalMins": 1279,
+    "arrivalMins": 1280,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -7123,7 +7137,7 @@
         "mins": 1231
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:41 PM",
         "mins": 1241
       },
@@ -7171,6 +7185,11 @@
         "stop": "Balco Medical Centre",
         "time": "9:19 PM",
         "mins": 1279
+      },
+      {
+        "stop": "HNLU",
+        "time": "9:20 PM",
+        "mins": 1280
       }
     ],
     "routeType": "trunk"
@@ -7183,11 +7202,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "8:30 PM",
-    "arrivalTime": "9:49 PM",
+    "arrivalTime": "9:50 PM",
     "departureMins": 1230,
-    "arrivalMins": 1309,
+    "arrivalMins": 1310,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -7248,6 +7267,11 @@
         "stop": "Balco Medical Centre",
         "time": "9:49 PM",
         "mins": 1309
+      },
+      {
+        "stop": "HNLU",
+        "time": "9:50 PM",
+        "mins": 1310
       }
     ],
     "routeType": "trunk"
@@ -7260,11 +7284,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "9:00 PM",
-    "arrivalTime": "10:19 PM",
+    "arrivalTime": "10:20 PM",
     "departureMins": 1260,
-    "arrivalMins": 1339,
+    "arrivalMins": 1340,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -7282,7 +7306,7 @@
         "mins": 1291
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:41 PM",
         "mins": 1301
       },
@@ -7330,6 +7354,11 @@
         "stop": "Balco Medical Centre",
         "time": "10:19 PM",
         "mins": 1339
+      },
+      {
+        "stop": "HNLU",
+        "time": "10:20 PM",
+        "mins": 1340
       }
     ],
     "routeType": "trunk"
@@ -7342,11 +7371,11 @@
     "direction": "down",
     "serviceName": "Tatpar BRTS Corridor Express",
     "origin": "Raipur Railway Station",
-    "destination": "Balco Medical Centre",
+    "destination": "HNLU",
     "departureTime": "9:30 PM",
-    "arrivalTime": "10:49 PM",
+    "arrivalTime": "10:50 PM",
     "departureMins": 1290,
-    "arrivalMins": 1369,
+    "arrivalMins": 1370,
     "stops": [
       {
         "stop": "Raipur Railway Station",
@@ -7407,6 +7436,11 @@
         "stop": "Balco Medical Centre",
         "time": "10:49 PM",
         "mins": 1369
+      },
+      {
+        "stop": "HNLU",
+        "time": "10:50 PM",
+        "mins": 1370
       }
     ],
     "routeType": "trunk"
@@ -7476,7 +7510,7 @@
         "mins": 467
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:00 AM",
         "mins": 480
       },
@@ -7563,7 +7597,7 @@
         "mins": 529
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:02 AM",
         "mins": 542
       },
@@ -7675,7 +7709,8 @@
         "mins": 612
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WE_UP_102_9_535",
@@ -7834,7 +7869,7 @@
         "mins": 595
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "10:08 AM",
         "mins": 608
       },
@@ -8023,7 +8058,7 @@
         "mins": 655
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "11:08 AM",
         "mins": 668
       },
@@ -8212,7 +8247,7 @@
         "mins": 709
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "12:02 PM",
         "mins": 722
       },
@@ -8299,7 +8334,7 @@
         "mins": 769
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "1:02 PM",
         "mins": 782
       },
@@ -8386,7 +8421,7 @@
         "mins": 829
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "2:02 PM",
         "mins": 842
       },
@@ -8473,7 +8508,7 @@
         "mins": 889
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "3:02 PM",
         "mins": 902
       },
@@ -8560,7 +8595,7 @@
         "mins": 949
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "4:02 PM",
         "mins": 962
       },
@@ -8749,7 +8784,7 @@
         "mins": 1009
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "5:02 PM",
         "mins": 1022
       },
@@ -8938,7 +8973,7 @@
         "mins": 1069
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "6:02 PM",
         "mins": 1082
       },
@@ -9142,7 +9177,8 @@
         "mins": 1182
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WE_UP_102_28_1105",
@@ -9209,7 +9245,7 @@
         "mins": 1129
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "7:02 PM",
         "mins": 1142
       },
@@ -9378,7 +9414,7 @@
         "mins": 1189
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:02 PM",
         "mins": 1202
       },
@@ -9465,7 +9501,7 @@
         "mins": 1249
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:02 PM",
         "mins": 1262
       },
@@ -9517,7 +9553,7 @@
         "mins": 511
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:41 AM",
         "mins": 521
       },
@@ -9714,7 +9750,8 @@
         "mins": 615
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WE_DN_201_4_540",
@@ -9746,7 +9783,7 @@
         "mins": 571
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:41 AM",
         "mins": 581
       },
@@ -9985,7 +10022,7 @@
         "mins": 631
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "10:41 AM",
         "mins": 641
       },
@@ -10368,7 +10405,7 @@
         "mins": 691
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "11:41 AM",
         "mins": 701
       },
@@ -10587,7 +10624,7 @@
         "mins": 751
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "12:41 PM",
         "mins": 761
       },
@@ -10806,7 +10843,7 @@
         "mins": 811
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "1:41 PM",
         "mins": 821
       },
@@ -10918,7 +10955,7 @@
         "mins": 871
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "2:41 PM",
         "mins": 881
       },
@@ -11030,7 +11067,7 @@
         "mins": 931
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "3:41 PM",
         "mins": 941
       },
@@ -11259,7 +11296,7 @@
         "mins": 991
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "4:41 PM",
         "mins": 1001
       },
@@ -11473,7 +11510,7 @@
         "mins": 1051
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "5:41 PM",
         "mins": 1061
       },
@@ -11737,7 +11774,8 @@
         "mins": 1178
       }
     ],
-    "routeType": "trunk"
+    "routeType": "trunk",
+    "ladiesOnly": true
   },
   {
     "id": "WE_DN_203_23_1080",
@@ -11769,7 +11807,7 @@
         "mins": 1111
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "6:41 PM",
         "mins": 1121
       },
@@ -11938,7 +11976,7 @@
         "mins": 1171
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "7:41 PM",
         "mins": 1181
       },
@@ -12107,7 +12145,7 @@
         "mins": 1231
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "8:41 PM",
         "mins": 1241
       },
@@ -12276,7 +12314,7 @@
         "mins": 1291
       },
       {
-        "stop": "Agriculture College",
+        "stop": "Agriculture College (Zora)",
         "time": "9:41 PM",
         "mins": 1301
       },

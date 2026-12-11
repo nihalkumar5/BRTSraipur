@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#18258F',
+    color: '#1F4FD8',
   },
   stripEditBadge: {
     paddingHorizontal: 7,
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT.bold,
     fontSize: 11,
     fontWeight: '700',
-    color: '#18258F',
+    color: '#1F4FD8',
   },
   stripDismissBtn: {
     width: 22,

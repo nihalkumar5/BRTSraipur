@@ -7,7 +7,7 @@ import {
   Platform,
   TouchableOpacity,
 } from 'react-native';
-import { Share, SquarePlus, Smartphone, Lock, ArrowDown, Download, Star, ExternalLink } from 'lucide-react-native';
+import { Share, SquarePlus, Smartphone, Lock, ArrowDown, Download, Star, ExternalLink, Clock, Bell, Calculator } from 'lucide-react-native';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.raipur.brts.tatpar';
 
@@ -106,16 +106,16 @@ export default function IosInstallPrompt() {
           {/* FEATURES LIST */}
           <View style={styles.featuresContainer}>
             <View style={styles.featureItem}>
-              <Text style={styles.featureDot}>📍</Text>
-              <Text style={styles.featureText}>Real-time GPS bus tracking & shelter locator</Text>
+              <Clock size={16} color="#1F4FD8" strokeWidth={2.2} />
+              <Text style={styles.featureText}>Next-bus countdown for every BRTS stop</Text>
             </View>
             <View style={styles.featureItem}>
-              <Text style={styles.featureDot}>🔔</Text>
+              <Bell size={16} color="#1F4FD8" strokeWidth={2.2} />
               <Text style={styles.featureText}>Smart arrival notifications before your stop</Text>
             </View>
             <View style={styles.featureItem}>
-              <Text style={styles.featureDot}>⚡</Text>
-              <Text style={styles.featureText}>100% offline timetables, routes & fare calculator</Text>
+              <Calculator size={16} color="#1F4FD8" strokeWidth={2.2} />
+              <Text style={styles.featureText}>Offline timetables, routes & fare calculator</Text>
             </View>
           </View>
 
@@ -136,7 +136,7 @@ export default function IosInstallPrompt() {
           {/* FOOTER NOTE */}
           <View style={styles.bottomHintBox}>
             <Text style={styles.bottomHintText}>
-              🔒 Please download the official Android app to continue using Raipur BRTS.
+              Please download the official Android app to continue using Raipur BRTS.
             </Text>
           </View>
         </View>
@@ -203,7 +203,7 @@ export default function IosInstallPrompt() {
             {/* STEP 3 */}
             <View style={styles.stepRow}>
               <View style={[styles.stepIconBox, { backgroundColor: '#EEF2FF' }]}>
-                <Smartphone size={18} color="#18258F" />
+                <Smartphone size={18} color="#1F4FD8" />
               </View>
               <View style={styles.stepTextBox}>
                 <Text style={styles.stepNum}>STEP 3</Text>
@@ -229,7 +229,7 @@ export default function IosInstallPrompt() {
           {/* UNLOCK HINT */}
           <View style={styles.bottomHintBox}>
             <Text style={styles.bottomHintText}>
-              ⚡ Once opened from your Home Screen, full access unlocks automatically.
+              Once opened from your Home Screen, full access unlocks automatically.
             </Text>
           </View>
         </View>
@@ -278,9 +278,9 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 14,
-    backgroundColor: '#18258F',
+    backgroundColor: '#1F4FD8',
     marginBottom: 10,
-    shadowColor: '#18258F',
+    shadowColor: '#1F4FD8',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
