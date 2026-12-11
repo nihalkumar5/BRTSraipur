@@ -11,7 +11,7 @@ export interface CitySkylineSvgProps extends SvgProps {
 export const CitySkylineSvg: React.FC<CitySkylineSvgProps> = ({
   width = '100%',
   height = 95,
-  color = '#18258F',
+  color = '#1F4FD8',
   opacity = 0.15,
   style,
   ...props

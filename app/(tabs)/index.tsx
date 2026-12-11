@@ -4,279 +4,87 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
-  Image,
   TextInput,
   Modal,
   FlatList,
   Platform,
   Animated,
   Easing,
-  Linking,
-  Alert,
   BackHandler,
-  useWindowDimensions,
+  Image,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  Compass,
-  ArrowRight,
   ArrowLeft,
-  ArrowUpRight,
   ArrowUpDown,
   Search,
   X,
   Bus,
   Clock,
   MapPin,
-  CheckCircle2,
   Check,
   RotateCcw,
   Bell,
-  BellRing,
-  Calendar,
   Navigation,
   Info,
-  ShieldCheck,
   ChevronRight,
   Zap,
+  GraduationCap,
+  Landmark,
+  HeartPulse,
+  Trees,
+  Building,
 } from 'lucide-react-native';
-import Svg, { Path, Rect, Circle, Line } from 'react-native-svg';
 import {
   stops,
   popularRoutes,
   getFare,
   calculateJourney,
   getCurrentMinutesOfDay,
-  formatMinutesToTime,
   findNearbyDirectAlternatives,
-  getNearbyStations,
   getNearbyStationsWithService,
 } from '../../src/services/tracker';
 import {
-  scheduleBusNotification,
   ScheduledReminder,
   getActiveReminders,
   SmartTripAlert,
   getActiveTripAlert,
   scheduleSmartTripAlert,
   cancelSmartTripAlert,
-  triggerTactileVibration,
   isTripAlertCompleted,
 } from '../../src/services/notifications';
 import SmartAlertModal from '../../src/components/SmartAlertModal';
 import ActiveTripCard from '../../src/components/ActiveTripCard';
 import CancelAlarmModal from '../../src/components/CancelAlarmModal';
-import { Stop, ActiveJourney, PopularRoute, NearbyDirectAlternative, NearbyServiceStation } from '../../src/types';
-import { FONT, typography } from '../../src/theme/typography';
-import { CitySkylineSvg } from '../../src/components/CitySkylineSvg';
+import RouteBadge, { LADIES_COLOR } from '../../src/components/RouteBadge';
+import StopPickerList from '../../src/components/StopPickerList';
+import { PulseDot, Rise } from '../../src/components/Motion';
+import { Tap, Card, IconButton, Button, SectionHeader, Callout, Chip, EmptyState, Gradient, ART } from '../../src/components/ui';
 
-function EditorialBusIllustration({
-  width = 155,
-  height = 66,
-  color = '#FFFFFF',
-  wheelBg = '#101A72',
-  accentColor = '#F26B52',
-  style,
-}: {
-  width?: number;
-  height?: number;
-  color?: string;
-  wheelBg?: string;
-  accentColor?: string;
-  style?: any;
-}) {
-  return (
-    <View style={style}>
-      <Svg width={width} height={height} viewBox="0 0 215 92" fill="none">
-        {/* Subtle Hand-Drawn Motion Trails Behind the Bus */}
-        <Path
-          d="M 6 40 C 14 40, 18 41, 24 41"
-          stroke={color}
-          strokeWidth="1.6"
-          opacity={0.35}
-          strokeLinecap="round"
-        />
-        <Path
-          d="M 10 50 C 18 50, 22 51, 26 51"
-          stroke={color}
-          strokeWidth="1.6"
-          opacity={0.28}
-          strokeLinecap="round"
-        />
+const HERO_ART = require('../../assets/images/corridor_hero.jpg');
+const BANNER_ART = require('../../assets/images/brtshero.webp');
 
-        {/* Hand-drawn Aerodynamic Roof AC/Battery Pod */}
-        <Path
-          d="M 52 14 C 52 10, 60 9, 74 9 L 126 9 C 140 9, 148 10, 148 14 Z"
-          stroke={color}
-          strokeWidth="1.8"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(23, 32, 95, 0.04)'}
-          strokeLinejoin="round"
-        />
-        <Path d="M 64 12 C 78 12, 122 12, 136 12" stroke={color} strokeWidth="1.1" opacity={0.6} />
+// Popular-route cards: each gets its own colourway and an icon for what's at the destination.
+const CARD_TONES = [
+  { bg: '#EEF2FF', fg: '#3538CD' },
+  { bg: '#ECFDF3', fg: '#067647' },
+  { bg: '#FEF6EE', fg: '#B93815' },
+  { bg: '#F4F3FF', fg: '#5925DC' },
+  { bg: '#FDF2FA', fg: '#C11574' },
+  { bg: '#EFF8FF', fg: '#175CD3' },
+];
+const placeIcon = (name: string) => {
+  const n = name.toLowerCase();
+  if (/hnlu|iiit|campus|university|college/.test(n)) return GraduationCap;
+  if (/hospital|aiims|dks|medical/.test(n)) return HeartPulse;
+  if (/safari|muktangan|park|garden/.test(n)) return Trees;
+  if (/mantralaya|bhawan|block|secretariat/.test(n)) return Landmark;
+  return Building;
+};
+import { color, radius, routeColor, shadow, space, type } from '../../src/theme/tokens';
+import { Stop, ActiveJourney, NearbyDirectAlternative, NearbyServiceStation, PopularRoute } from '../../src/types';
 
-        {/* Genuinely Hand-Drawn Editorial Bus Body Contour */}
-        <Path
-          d="M 28 68 L 26 23 C 26 17 31 14 38 14 L 176 14 C 186 14 195 20 200 32 L 206 52 C 207 58 206 68 202 68 Z"
-          stroke={color}
-          strokeWidth="2.2"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(23, 32, 95, 0.02)'}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Slanted Driver Windshield Pane */}
-        <Path
-          d="M 174 19 L 196 36 L 198 50 L 174 50 Z"
-          stroke={color}
-          strokeWidth="1.8"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(23, 32, 95, 0.06)'}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Simplified 3 Large Editorial Passenger Windows */}
-        <Path
-          d="M 36 19 L 76 19 L 76 50 L 36 50 Z"
-          stroke={color}
-          strokeWidth="1.6"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(23, 32, 95, 0.04)'}
-          strokeLinejoin="round"
-        />
-        <Path
-          d="M 83 19 L 123 19 L 123 50 L 83 50 Z"
-          stroke={color}
-          strokeWidth="1.6"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(23, 32, 95, 0.04)'}
-          strokeLinejoin="round"
-        />
-        <Path
-          d="M 130 19 L 167 19 L 167 50 L 130 50 Z"
-          stroke={color}
-          strokeWidth="1.6"
-          fill={color === '#FFFFFF' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(23, 32, 95, 0.04)'}
-          strokeLinejoin="round"
-        />
-
-        {/* Mid-Body Artistic Speed Line */}
-        <Path
-          d="M 28 55 C 72 54, 150 54, 203 55"
-          stroke={color}
-          strokeWidth="1.3"
-          opacity={0.45}
-          strokeLinecap="round"
-        />
-
-        {/* Rear Wheel Arch & Hand-drawn Wheel */}
-        <Path d="M 44 68 C 44 54, 76 54, 76 68" stroke={color} strokeWidth="2" fill={wheelBg} />
-        <Circle cx="60" cy="68" r="11" stroke={color} strokeWidth="2.2" fill={wheelBg} />
-        <Circle cx="60" cy="68" r="6" stroke={color} strokeWidth="1.3" fill="none" opacity={0.75} />
-        <Circle cx="60" cy="68" r="2.2" fill={color} />
-
-        {/* Front Wheel Arch & Hand-drawn Wheel */}
-        <Path d="M 154 68 C 154 54, 186 54, 186 68" stroke={color} strokeWidth="2" fill={wheelBg} />
-        <Circle cx="170" cy="68" r="11" stroke={color} strokeWidth="2.2" fill={wheelBg} />
-        <Circle cx="170" cy="68" r="6" stroke={color} strokeWidth="1.3" fill="none" opacity={0.75} />
-        <Circle cx="170" cy="68" r="2.2" fill={color} />
-
-        {/* Front Headlight Pill */}
-        <Rect x="204" y="52" width="3.2" height="6" rx="1.5" fill={color} opacity={0.95} />
-
-        {/* Tail Light Accent */}
-        <Rect x="25" y="50" width="2.4" height="6.5" rx="1" fill={accentColor} opacity={0.9} />
-      </Svg>
-    </View>
-  );
-}
-
-function EditorialStopIcon({ size = 20, color = '#18258F' }: { size?: number; color?: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {/* Bus stop sign pole */}
-      <Path d="M 6 22 L 6 3" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      {/* Bus stop sign plate */}
-      <Rect x="4" y="3" width="14" height="10" rx="2" stroke={color} strokeWidth="1.8" fill="rgba(24, 37, 143, 0.05)" />
-      {/* Minimal bus silhouette inside plate */}
-      <Rect x="7" y="5" width="8" height="5" rx="1" stroke={color} strokeWidth="1.2" />
-      <Circle cx="8.5" cy="11.5" r="0.8" fill={color} />
-      <Circle cx="13.5" cy="11.5" r="0.8" fill={color} />
-    </Svg>
-  );
-}
-
-function NoServiceBusIllustration({ width = 145, height = 82 }: { width?: number; height?: number }) {
-  return (
-    <View style={{ width, height, overflow: 'visible' }}>
-      <Svg width={width} height={height} viewBox="0 0 170 95" fill="none">
-        {/* Soft background skyline & street line */}
-        <Path d="M 0 70 L 170 70" stroke="#E2E8F0" strokeWidth="1.5" />
-        <Rect x="15" y="32" width="16" height="38" fill="#F1F5F9" />
-        <Rect x="26" y="24" width="14" height="46" fill="#E2E8F0" opacity="0.75" />
-        <Rect x="44" y="36" width="18" height="34" fill="#F1F5F9" />
-        <Circle cx="8" cy="54" r="8" fill="#E2E8F0" opacity="0.6" />
-        <Circle cx="14" cy="50" r="6" fill="#CBD5E1" opacity="0.5" />
-
-        {/* Bus Stop Shelter Canopy & Support Pillar */}
-        <Path d="M 116 28 C 124 25, 140 25, 156 30 L 156 33 C 140 28, 124 28, 116 31 Z" fill="#94A3B8" />
-        <Line x1="150" y1="30" x2="150" y2="70" stroke="#94A3B8" strokeWidth="2" />
-        <Line x1="126" y1="30" x2="126" y2="70" stroke="#CBD5E1" strokeWidth="1.5" />
-        {/* Shelter bench */}
-        <Rect x="131" y="53" width="17" height="3" rx="1.5" fill="#94A3B8" />
-        <Line x1="134" y1="56" x2="134" y2="70" stroke="#94A3B8" strokeWidth="1" />
-        <Line x1="145" y1="56" x2="145" y2="70" stroke="#94A3B8" strokeWidth="1" />
-
-        {/* Ground shadow beneath bus */}
-        <Path d="M 38 72 C 60 74, 112 74, 140 72" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
-
-        {/* Sleek Modern BRTS Bus Body */}
-        <Path
-          d="M 44 67 L 44 32 C 44 29 47 28 50 28 L 118 28 C 125 28 133 30 136 34 L 139 50 C 140 54 139 64 137 67 Z"
-          fill="#FFFFFF"
-          stroke="#64748B"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-
-        {/* Aerodynamic Roof Pod */}
-        <Path d="M 64 26 C 64 24 68 23 74 23 L 98 23 C 104 23 108 24 108 26 Z" fill="#CBD5E1" />
-
-        {/* Dark Tinted Windshield */}
-        <Path
-          d="M 120 32 L 133 34 C 135 37 136 44 136 48 L 120 48 Z"
-          fill="#334155"
-        />
-        {/* Side Passenger Windows */}
-        <Rect x="48" y="32" width="14" height="15" rx="1" fill="#475569" />
-        <Rect x="64" y="32" width="16" height="15" rx="1" fill="#334155" />
-        <Rect x="82" y="32" width="16" height="15" rx="1" fill="#475569" />
-        <Rect x="100" y="32" width="16" height="15" rx="1" fill="#334155" />
-
-        {/* Driver side mirror */}
-        <Path d="M 137 37 L 141 38 L 140 42" stroke="#475569" strokeWidth="1.2" fill="none" />
-
-        {/* Front Headlight & Lower Bumper Line */}
-        <Path d="M 134 54 C 137 54 138 56 137 58 L 133 58" fill="#FBBF24" />
-        <Line x1="44" y1="59" x2="137" y2="59" stroke="#E2E8F0" strokeWidth="1" />
-
-        {/* Bus Wheels */}
-        {/* Rear Wheel */}
-        <Circle cx="58" cy="67" r="7.5" fill="#1E293B" />
-        <Circle cx="58" cy="67" r="4" fill="#94A3B8" />
-        <Circle cx="58" cy="67" r="1.5" fill="#F8FAFC" />
-        {/* Front Wheel */}
-        <Circle cx="120" cy="67" r="7.5" fill="#1E293B" />
-        <Circle cx="120" cy="67" r="4" fill="#94A3B8" />
-        <Circle cx="120" cy="67" r="1.5" fill="#F8FAFC" />
-
-        {/* Soft Red Prohibition Circle Overlay */}
-        <Circle cx="145" cy="22" r="15" fill="#FEE2E2" opacity="0.65" />
-        <Circle cx="145" cy="22" r="11" stroke="#EF4444" strokeWidth="2.2" fill="#FFFFFF" opacity="0.9" />
-        <Line x1="137" y1="14" x2="153" y2="30" stroke="#EF4444" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />
-      </Svg>
-    </View>
-  );
-}
 
 // Module-level in-memory session store: persists during app run, resets when app is closed
 let sessionFromStation = '';
@@ -298,10 +106,6 @@ export default function LiveBusScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ from?: string; to?: string }>();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  const [measuredBannerWidth, setMeasuredBannerWidth] = useState(0);
-  const currentBannerWidth = measuredBannerWidth || Math.max(280, Math.min(windowWidth, 540) - 32);
-  const bannerHeight = Math.round(currentBannerWidth * (507 / 2055));
 
   // Session-persisted station state: stays preserved when clicking Home or switching tabs,
   // but resets when the app is closed.
@@ -479,89 +283,8 @@ export default function LiveBusScreen() {
   const [isLiveClock, setIsLiveClock] = useState(true);
 
   // Animation hooks
-  const busGlideAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const radarAnim = useRef(new Animated.Value(0)).current;
-  const busFloatAnim = useRef(new Animated.Value(0)).current;
   const swapSpinAnim = useRef(new Animated.Value(0)).current;
   const cardScaleAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    // 1. Bus track horizontal gliding loop
-    const busGlideLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(busGlideAnim, {
-          toValue: 1,
-          duration: 2200,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(busGlideAnim, {
-          toValue: 0,
-          duration: 2200,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ])
-    );
-    busGlideLoop.start();
-
-    // 2. Pulse Green Dot & Live Badge
-    const pulseLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.35,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ])
-    );
-    pulseLoop.start();
-
-    // 3. Radar Wave Animation
-    const radarLoop = Animated.loop(
-      Animated.timing(radarAnim, {
-        toValue: 1,
-        duration: 1800,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: Platform.OS !== 'web',
-      })
-    );
-    radarLoop.start();
-
-    // 4. Subtle 3D Bus Floating levitation
-    const floatLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(busFloatAnim, {
-          toValue: 1,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(busFloatAnim, {
-          toValue: 0,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ])
-    );
-    floatLoop.start();
-
-    return () => {
-      busGlideLoop.stop();
-      pulseLoop.stop();
-      radarLoop.stop();
-      floatLoop.stop();
-    };
-  }, []);
 
   // Auto-refresh clock in real-time & auto-dismiss completed journeys
   useEffect(() => {
@@ -1055,1565 +778,863 @@ export default function LiveBusScreen() {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* --- REDBUS-STYLE 2-SECTION TOP HEADER (BLUE ACTIVE) --- */}
-      <View style={styles.topTabBar}>
-        {/* SECTION 1: Bus tickets */}
-        <TouchableOpacity
-          style={styles.topTabItem}
-          onPress={() => {
-            setPlanningMode('next');
-            setSelectedTripId(null);
-            triggerCardBounce();
-          }}
-          activeOpacity={0.8}
-        >
-          <View style={styles.topTabContent}>
-            <View style={styles.topTabIconBox}>
-              <Bus
-                size={23}
-                color={planningMode === 'next' ? '#18258F' : '#64748B'}
-                strokeWidth={planningMode === 'next' ? 2.2 : 1.75}
-              />
-            </View>
-            <Text
-              style={[
-                styles.topTabLabel,
-                planningMode === 'next'
-                  ? styles.topTabLabelActive
-                  : styles.topTabLabelInactive,
-              ]}
-            >
-              Bus track
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.topTabIndicator,
-              planningMode === 'next' && styles.topTabIndicatorActive,
-            ]}
-          />
-        </TouchableOpacity>
+  const shortNameOf = (name: string) => stops.find(s => s.name === name)?.shortName || name;
+  const departsIn = (depMins: number) => {
+    let diff = depMins - currentTimeMins;
+    if (diff < 0) diff += 1440;
+    if (diff === 0) return { value: 'Now', unit: '' };
+    if (diff >= 60) return { value: `${Math.floor(diff / 60)}h ${diff % 60}`, unit: 'min' };
+    return { value: String(diff), unit: 'min' };
+  };
+  const switchStop = (type: 'nearby_origin' | 'nearby_destination' | 'board' | 'deboard', name: string) => {
+    if (type === 'nearby_origin' || type === 'board') setFromStation(name);
+    else setToStation(name);
+    setSelectedTripId(null);
+    triggerCardBounce();
+  };
+  const routeLabel = (route?: string, num?: string) => route || (num ? `BRT ${num}` : 'BRT');
 
-        {/* SECTION 2: I'm onboard */}
-        <TouchableOpacity
-          style={styles.topTabItem}
-          onPress={() => {
-            setPlanningMode('onboard');
-            setSelectedTripId(null);
-            triggerCardBounce();
-          }}
-          activeOpacity={0.8}
+  /* ------------------------------------------------------------------ */
+  /*  PLANNER                                                            */
+  /* ------------------------------------------------------------------ */
+  const renderStationField = (kind: 'from' | 'to') => {
+    const value = kind === 'from' ? fromStation : toStation;
+    return (
+      <View style={s.fieldRow}>
+        <Tap
+          style={s.field}
+          onPress={() => openPicker(kind)}
+          accessibilityLabel={
+            value ? `${kind === 'from' ? 'From' : 'To'} ${value}. Change` : kind === 'from' ? 'Choose boarding stop' : 'Choose destination'
+          }
         >
-          <View style={styles.topTabContent}>
-            <View style={styles.topTabIconBox}>
-              <Navigation
-                size={22}
-                color={planningMode === 'onboard' ? '#18258F' : '#64748B'}
-                strokeWidth={planningMode === 'onboard' ? 2.2 : 1.75}
-              />
-            </View>
-            <Text
-              style={[
-                styles.topTabLabel,
-                planningMode === 'onboard'
-                  ? styles.topTabLabelActive
-                  : styles.topTabLabelInactive,
-              ]}
-            >
-              I'm onboard
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.topTabIndicator,
-              planningMode === 'onboard' && styles.topTabIndicatorActive,
-            ]}
-          />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.contentContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* FULL WIDTH HERO BANNER — ONLY IN INITIAL UNSEARCHED STATE */}
-        {planningMode === 'next' && (!fromStation || !toStation) ? (
-          <View style={styles.heroBannerContainer}>
-            <Image
-              source={require('../../assets/images/brtshero.webp')}
-              style={styles.heroBannerImage}
-              resizeMode="cover"
-              accessibilityLabel="Nava Raipur BRTS Transit Corridor"
-            />
-          </View>
+          <Text style={s.fieldLabel}>{kind === 'from' ? 'From' : 'To'}</Text>
+          <Text style={[s.fieldValue, !value && s.fieldPlaceholder]} numberOfLines={1}>
+            {value ? shortNameOf(value) : kind === 'from' ? 'Choose boarding stop' : 'Where are you going?'}
+          </Text>
+        </Tap>
+        {value ? (
+          <Tap
+            onPress={kind === 'from' ? clearFrom : clearTo}
+            hitSlop={8}
+            style={s.fieldClear}
+            accessibilityLabel={kind === 'from' ? 'Clear boarding stop' : 'Clear destination'}
+          >
+            <X size={16} color={color.textTertiary} strokeWidth={2.4} />
+          </Tap>
         ) : null}
+      </View>
+    );
+  };
 
-        {/* PAGE HEADING */}
-        <View style={[styles.pageHeaderTitleRow, planningMode === 'onboard' && { paddingHorizontal: 20, paddingBottom: 0 }]}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={styles.pageMainHeading}>
-              {planningMode === 'next'
-                ? 'Bus Track'
-                : "I'm Onboard · Live"}
-            </Text>
-            <Text style={styles.pageSubHeading} numberOfLines={1}>
-              {planningMode === 'next'
-                ? 'Raipur BRTS Guide · Nava Raipur Express'
-                : journey
-                  ? `${journey.fromStop.shortName || journey.fromStop.name} → ${journey.toStop.shortName || journey.toStop.name}`
-                  : 'Real-time in-bus stop tracking'}
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {planningMode === 'onboard' && journey ? (
-              <TouchableOpacity
-                onPress={() => setDeparturesExpanded(true)}
-                style={styles.headerSwitchBusBtn}
-                activeOpacity={0.7}
-                accessibilityLabel="Switch bus departure"
-              >
-                <Text style={styles.headerSwitchBusText}>Switch Bus ✎</Text>
-              </TouchableOpacity>
-            ) : null}
-            <TouchableOpacity
-              onPress={handleOpenAbout}
-              style={styles.infoIconButton}
-              activeOpacity={0.7}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-              accessibilityLabel="About and support"
-              accessibilityRole="button"
-            >
-              <Info size={20} color="#18258F" />
-            </TouchableOpacity>
+  const renderTripRow = (key: string, from: string, to: string, meta: string, fare: number | null | undefined, onPress: () => void, icon: React.ReactNode, isLast: boolean) => (
+    <Tap key={key} style={[s.listRow, !isLast && s.listRowDivider]} onPress={onPress} accessibilityLabel={`${from} to ${to}`}>
+      <View style={s.listIcon}>{icon}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={s.listTitle} numberOfLines={1}>
+          {from} <Text style={s.listArrow}>→</Text> {to}
+        </Text>
+        <Text style={s.listMeta} numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+      {fare ? <Text style={s.listFare}>₹{fare}</Text> : null}
+      <ChevronRight size={18} color={color.borderStrong} />
+    </Tap>
+  );
+
+  const QUICK = [
+    { key: 'stops', title: 'Stops', body: 'Find a shelter', art: ART.pin, bg: '#E0F2FE', fg: '#075985', to: '/stops' },
+    { key: 'schedule', title: 'Schedule', body: 'All timings', art: ART.calendar, bg: '#EEF2FF', fg: '#3730A3', to: '/timetable' },
+    { key: 'fares', title: 'Fares', body: 'Ticket prices', art: ART.ticket, bg: '#FEF3C7', fg: '#92400E', to: '/fares' },
+  ] as const;
+
+  const renderPlannerHome = () => (
+    <>
+      <View style={s.quickRow}>
+        {QUICK.map((q, qi) => (
+          <Rise key={q.key} delay={qi * 90} style={{ flex: 1 }}>
+          <Tap style={[s.quick, { backgroundColor: q.bg }]} pressedStyle={{ opacity: 0.85 }} onPress={() => router.push(q.to)} accessibilityLabel={`Open ${q.title}`}>
+            <Text style={[s.quickTitle, { color: q.fg }]}>{q.title}</Text>
+            <Text style={[s.quickBody, { color: q.fg }]}>{q.body}</Text>
+            <Image source={q.art} style={s.quickArt} accessibilityIgnoresInvertColors />
+          </Tap>
+          </Rise>
+        ))}
+      </View>
+      {recentSearches.length > 0 && (
+        <>
+          <SectionHeader title="Recent" actionLabel="Clear" onAction={clearRecentSearches} />
+          <Card>
+            {recentSearches.slice(0, 3).map((item, idx, arr) => {
+              const j = calculateJourney(item.from, item.to, currentTimeMins, 'next');
+              const meta = j
+                ? j.serviceEndedToday
+                  ? 'No more buses today'
+                  : `Next bus ${j.fromTime} · ${j.durationMins} min ride`
+                : 'Tap to plan again';
+              return renderTripRow(
+                `recent_${item.from}_${item.to}`,
+                shortNameOf(item.from),
+                shortNameOf(item.to),
+                meta,
+                getFare(item.from, item.to),
+                () => applyRecentSearch(item.from, item.to),
+                <Clock size={18} color={color.textSecondary} strokeWidth={2.2} />,
+                idx === arr.length - 1
+              );
+            })}
+          </Card>
+        </>
+      )}
+
+      <SectionHeader title="Popular routes" actionLabel="See all" onAction={() => setAllPopularModalVisible(true)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.popRow}>
+        {popularRoutes.slice(0, 6).map((r, idx) => {
+          const pj = calculateJourney(r.from, r.to, currentTimeMins, 'next');
+          const label = pj ? routeLabel(pj.trip.route, pj.trip.routeNumber) : 'BRT';
+          const tone = CARD_TONES[idx % CARD_TONES.length];
+          const Icon = placeIcon(`${r.toDisplay} ${r.tag}`);
+          return (
+            <Tap key={r.id} style={s.popCard} pressedStyle={s.cardPressed} onPress={() => selectPopularRoute(r)} accessibilityLabel={`${r.fromDisplay} to ${r.toDisplay}`}>
+              <View style={[s.popArt, { backgroundColor: tone.bg }]}>
+                <View style={s.popGhost}>
+                  <Icon size={110} color={tone.fg} strokeWidth={1.2} opacity={0.12} />
+                </View>
+                <View style={s.popArtTop}>
+                  <View style={s.popIcon}>
+                    <Icon size={20} color={tone.fg} strokeWidth={2.2} />
+                  </View>
+                  <View style={s.popPill}>
+                    <View style={[s.popDot, { backgroundColor: routeColor(label) }]} />
+                    <Text style={s.popPillText}>{label}</Text>
+                  </View>
+                </View>
+                <Text style={[s.popTag, { color: tone.fg }]} numberOfLines={1}>
+                  {r.tag}
+                </Text>
+              </View>
+              <View style={s.popBody}>
+                <Text style={s.popTitle} numberOfLines={2}>
+                  {r.fromDisplay} → {r.toDisplay}
+                </Text>
+                <Text style={s.listMeta} numberOfLines={1}>
+                  {r.typicalDuration} · ₹{getFare(r.from, r.to) || r.fare}
+                </Text>
+              </View>
+            </Tap>
+          );
+        })}
+      </ScrollView>
+
+      <Tap style={s.explore} pressedStyle={{ opacity: 0.9 }} onPress={() => router.push('/stops')} accessibilityLabel="Explore all stops">
+        <Image source={HERO_ART} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Gradient from={color.primaryDeep} to={color.primaryDeep} fromOpacity={0.92} toOpacity={0.1} horizontal />
+        <View style={{ maxWidth: '62%' }}>
+          <Text style={s.exploreTitle}>39 stops across Nava Raipur</Text>
+          <Text style={s.exploreBody}>Find your nearest shelter and its next bus</Text>
+          <View style={s.exploreBtn}>
+            <MapPin size={14} color={color.primaryDeep} strokeWidth={2.6} />
+            <Text style={s.exploreBtnText}>Explore stops</Text>
           </View>
         </View>
+      </Tap>
+    </>
+  );
 
+  const renderDepartureHero = (j: ActiveJourney) => {
+    const d = departsIn(j.departureMins);
+    const leg1Route = routeLabel(j.trip.route, j.trip.routeNumber);
+    const rc = routeColor(leg1Route);
+    return (
+      <Animated.View style={{ transform: [{ scale: cardScaleAnim }] }}>
+        <Tap
+          style={[s.cardBase, { overflow: 'hidden' }]}
+          pressedStyle={{ opacity: 0.92 }}
+          onPress={() => setRouteDetailsModalVisible(true)}
+          accessibilityLabel={`${leg1Route} departs at ${j.fromTime}, arrives ${j.toTime}. Open route details`}
+        >
+          <View style={[s.heroBand, { backgroundColor: rc }]}>
+            <Gradient from="#FFFFFF" to="#000000" fromOpacity={0.1} toOpacity={0.28} />
+            <View style={s.heroRingLg} />
+            <View style={s.heroTop}>
+              <View style={s.heroPill}>
+                <Bus size={14} color={rc} strokeWidth={2.6} />
+                <Text style={[s.heroPillText, { color: rc }]}>{leg1Route}</Text>
+                {j.trip.ladiesOnly ? <Text style={[s.heroPillText, { color: LADIES_COLOR }]}> · Ladies</Text> : null}
+              </View>
+              <Text style={s.bandService} numberOfLines={1}>
+                {j.isTransfer ? `1 change at ${j.transferHub}` : j.trip.serviceName || 'AC Express'}
+              </Text>
+            </View>
+            <View style={s.bandMain}>
+              <View style={{ flex: 1 }}>
+                <View style={s.row}>
+                  <PulseDot color="#FFFFFF" size={7} />
+                  <Text style={s.bandLabel}>{j.isProximityOptimized ? 'Fastest direct bus in' : 'Leaves in'}</Text>
+                </View>
+                <View style={s.heroCountRow}>
+                  <Text style={s.bandCount}>{d.value}</Text>
+                  {d.unit ? <Text style={s.bandUnit}>{d.unit}</Text> : null}
+                </View>
+              </View>
+              <View style={s.bandSide}>
+                <Text style={s.bandSideLabel}>Trip time</Text>
+                <View style={s.heroCountRow}>
+                  <Text style={s.bandSideValue}>{j.durationMins}</Text>
+                  <Text style={s.bandSideUnit}>min</Text>
+                </View>
+                <Text style={s.bandSideLabel}>{j.intermediateStopsCount || j.intermediateStops.length} stops</Text>
+              </View>
+            </View>
+          </View>
 
-        {/* ACTIVE COMMUTE / TRIP ALARM CARD PINNED AT TOP OF HOME (Only when not viewing journey details) */}
-        {activeTripAlert && !journey && (
+          <View style={s.perf}>
+            <View style={[s.notch, { left: -12 }]} />
+            <View style={s.perfLine} />
+            <View style={[s.notch, { right: -12 }]} />
+          </View>
+
+          <View style={s.ticketBody}>
+            <View style={s.journey}>
+              <View style={s.journeyEnd}>
+                <Text style={s.jTime}>{j.fromTime}</Text>
+                <Text style={s.jStop} numberOfLines={1}>
+                  {j.fromStop.shortName}
+                </Text>
+              </View>
+              <View style={s.journeyMid}>
+                <View style={[s.legLine, { backgroundColor: rc }]} />
+                <Text style={s.jMeta}>Scheduled</Text>
+              </View>
+              <View style={[s.journeyEnd, { alignItems: 'flex-end' }]}>
+                <Text style={s.jTime}>{j.toTime}</Text>
+                <Text style={[s.jStop, { textAlign: 'right' }]} numberOfLines={1}>
+                  {j.toStop.shortName}
+                </Text>
+              </View>
+            </View>
+
+            {j.originalOriginStop || j.targetDestinationStop ? (
+              <Text style={s.heroNote}>
+                {j.originalOriginStop ? `Walk ${j.proximityBoardWalkFormatted || ''} from ${j.originalOriginStop.shortName}. ` : ''}
+                {j.targetDestinationStop ? `Then ${j.proximityWalkFormatted || 'a short walk'} to ${j.targetDestinationStop.shortName}.` : ''}
+              </Text>
+            ) : null}
+
+            <View style={s.ticketFoot}>
+              <View>
+                <Text style={s.jMeta}>Fare</Text>
+                <Text style={s.fareBig}>₹{j.fare}</Text>
+              </View>
+              <View style={s.detailsBtn}>
+                <Text style={s.detailsBtnText}>Route details</Text>
+                <ChevronRight size={16} color={color.text} strokeWidth={2.4} />
+              </View>
+            </View>
+          </View>
+        </Tap>
+      </Animated.View>
+    );
+  };
+
+  const renderNoServiceHero = (j: ActiveJourney) => {
+    const tonight = j.nearbyDirectAlternatives?.find(a => a.isToday);
+    return (
+      <Animated.View style={[s.cardBase, s.hero, { transform: [{ scale: cardScaleAnim }] }]}>
+        <View style={s.heroTop}>
+          <RouteBadge route={routeLabel(j.trip.route, j.trip.routeNumber)} />
+          <View style={[s.scheduledPill, { backgroundColor: color.dangerSoft }]}>
+            <Text style={[s.scheduledText, { color: color.danger }]}>Service ended</Text>
+          </View>
+        </View>
+        <Text style={s.heroLabel}>No more buses today</Text>
+        <Text style={s.noServiceTitle}>First bus tomorrow at {j.fromTime}</Text>
+        <Text style={s.heroMeta}>
+          {j.fromStop.shortName} → {j.toStop.shortName} · ₹{j.fare}
+        </Text>
+        {tonight ? (
+          <Callout
+            tone="success"
+            style={{ marginTop: space.lg, marginBottom: 0 }}
+            icon={<Navigation size={16} color={color.success} strokeWidth={2.4} />}
+            title={
+              tonight.type === 'nearby_destination'
+                ? `A bus still runs to ${tonight.suggestedStop.shortName} tonight`
+                : `Board from ${tonight.suggestedStop.shortName} tonight`
+            }
+            body={
+              tonight.type === 'nearby_destination'
+                ? tonight.stopsAway
+                  ? `${tonight.stopsAway} stop${tonight.stopsAway > 1 ? 's' : ''} before ${j.toStop.shortName}`
+                  : `${tonight.distanceFormatted} from ${j.toStop.shortName}`
+                : `${tonight.distanceFormatted} away · BRT ${tonight.routeNumber} at ${tonight.departureTime}`
+            }
+            actionLabel="Use this stop"
+            onAction={() => switchStop(tonight.type, tonight.suggestedStop.shortName)}
+          />
+        ) : null}
+        <Button
+          variant="secondary"
+          label="Remind me tomorrow"
+          icon={<Bell size={18} color={color.text} strokeWidth={2.2} />}
+          onPress={handleScheduleNotifications}
+          style={{ marginTop: space.lg }}
+        />
+      </Animated.View>
+    );
+  };
+
+  const renderTransferSteps = (j: ActiveJourney) => {
+    const r1 = routeLabel(j.trip.route, j.trip.routeNumber);
+    const r2 = routeLabel(j.connectingTrip?.route, j.connectingTrip?.routeNumber);
+    const legs = [
+      { route: r1, from: j.fromStop.shortName, to: j.transferHub, dep: j.fromTime, arr: j.transferArrivalTime },
+      { route: r2, from: j.transferHub, to: j.toStop.shortName, dep: j.connectingFromTime, arr: j.toTime },
+    ];
+    return (
+      <>
+        <SectionHeader title="Your trip, step by step" />
+        <Card style={s.cardPad}>
+          {legs.map((leg, i) => (
+            <View key={i}>
+              {i === 1 ? (
+                <View style={s.transferWait}>
+                  <Clock size={14} color={color.warning} strokeWidth={2.4} />
+                  <Text style={s.transferWaitText}>
+                    Change at {j.transferHub} · {j.transferWaitMins} min wait
+                  </Text>
+                </View>
+              ) : null}
+              <View style={s.stepRow}>
+                <View style={[s.stepRail, { backgroundColor: routeColor(leg.route) }]} />
+                <View style={{ flex: 1, gap: space.xs, alignItems: 'flex-start' }}>
+                  <RouteBadge route={leg.route} size="sm" />
+                  <Text style={s.stepTitle} numberOfLines={1}>
+                    {leg.from} → {leg.to}
+                  </Text>
+                  <Text style={s.listMeta}>
+                    Board {leg.dep} · Get off {leg.arr}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </Card>
+      </>
+    );
+  };
+
+  const renderResults = (j: ActiveJourney) => {
+    const later = (j.upcomingDepartures || [])
+      .filter(
+        dep =>
+          dep.tripId !== j.trip.id &&
+          !dep.isDeparted &&
+          !dep.isLastToday &&
+          // only buses after the one in the hero card (drops the one that left a minute ago)
+          (dep.isNextDay !== !!j.serviceEndedToday || dep.departureMins > j.departureMins)
+      )
+      .slice(0, 3);
+
+    return (
+      <>
+        {j.isProximityOptimized ? (
+          <Callout
+            tone="success"
+            icon={<Zap size={16} color={color.success} strokeWidth={2.4} />}
+            title="Smart direct route"
+            body={`Skips the ${j.circuitTransferDurationMins ? `${j.circuitTransferDurationMins} min ` : ''}detour. Direct bus ${j.trip.routeNumber} gets you there in ${j.durationMins} min for ₹${j.fare}.`}
+          />
+        ) : null}
+
+        <Rise key={`${j.trip.id}_${fromStation}_${toStation}`}>{j.serviceEndedToday ? renderNoServiceHero(j) : renderDepartureHero(j)}</Rise>
+
+        <View style={s.actionsRow}>
+          {activeTripAlert ? (
+            <View style={{ flex: 1 }}>
+              <ActiveTripCard
+                alert={activeTripAlert}
+                containerStyle={{ marginHorizontal: 0, marginTop: 0, marginBottom: 0 }}
+                onOpenSettings={() => setSmartAlertModalVisible(true)}
+                onDismiss={() => setCancelConfirmVisible(true)}
+              />
+            </View>
+          ) : !j.serviceEndedToday ? (
+            <>
+              <Button
+                variant="secondary"
+                label="Trip alarm"
+                icon={<Bell size={18} color={color.text} strokeWidth={2.2} />}
+                onPress={() => setSmartAlertModalVisible(true)}
+                style={{ flex: 1 }}
+              />
+              <Button
+                label="I'm on this bus"
+                icon={<Navigation size={18} color={color.textOnPrimary} strokeWidth={2.2} />}
+                onPress={() => setPlanningMode('onboard')}
+                style={{ flex: 1 }}
+              />
+            </>
+          ) : null}
+        </View>
+
+        {later.length > 0 ? (
+          <>
+            <SectionHeader
+              title={j.serviceEndedToday ? "Tomorrow's buses" : 'Later buses'}
+              actionLabel="All times"
+              onAction={() => setDeparturesExpanded(true)}
+            />
+            <View style={s.tileRow}>
+              {later.map((dep, di) => {
+                const rc = routeColor(dep.route);
+                const h = Math.floor(dep.diffMins / 60);
+                return (
+                  <Rise key={`${dep.tripId}_${dep.departureTime}`} delay={150 + di * 80} style={s.tile}>
+                  <Tap
+                    style={s.tileInner}
+                    pressedStyle={s.cardPressed}
+                    onPress={() => {
+                      setSelectedTripId(dep.tripId);
+                      triggerCardBounce();
+                    }}
+                    accessibilityLabel={`Show bus at ${dep.departureTime}`}
+                  >
+                    {dep.isNextDay ? (
+                      <Text style={[s.tileNum, { color: rc, fontSize: 20, lineHeight: 34 }]}>Tmrw</Text>
+                    ) : (
+                      <View style={s.heroCountRow}>
+                        <Text style={[s.tileNum, { color: rc }]}>{h ? h : dep.diffMins}</Text>
+                        <Text style={s.tileUnit}>{h ? `h ${dep.diffMins % 60}m` : 'min'}</Text>
+                      </View>
+                    )}
+                    <Text style={s.tileTime}>{dep.departureTime}</Text>
+                    <RouteBadge route={dep.route} size="sm" tripId={dep.tripId} />
+                  </Tap>
+                  </Rise>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        {j.isTransfer ? renderTransferSteps(j) : null}
+
+        {j.isTransfer && j.nearbyDirectAlternatives && j.nearbyDirectAlternatives.length > 0 ? (
+          <>
+            <SectionHeader title="Skip the bus change" />
+            <Card>
+              {j.nearbyDirectAlternatives.slice(0, 2).map((alt, idx, arr) => (
+                <View key={`alt-${idx}`} style={[s.listRow, idx < arr.length - 1 && s.listRowDivider]}>
+                  <View style={[s.listIcon, { backgroundColor: color.successSoft }]}>
+                    <Navigation size={18} color={color.success} strokeWidth={2.2} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.listTitle} numberOfLines={1}>
+                      {alt.type === 'nearby_origin' ? 'Board at ' : 'Get off at '}
+                      {alt.suggestedStop.shortName}
+                    </Text>
+                    <Text style={s.listMeta} numberOfLines={2}>
+                      {alt.stopsAway ? `${alt.stopsAway} stop${alt.stopsAway > 1 ? 's' : ''} away` : `${alt.walkingMins} min walk`} ·{' '}
+                      {alt.isToday ? `BRT ${alt.routeNumber} in ${alt.minutesUntilDeparture} min` : `First bus tomorrow ${alt.departureTime}`} · ₹{alt.fare}
+                    </Text>
+                  </View>
+                  {alt.isToday ? (
+                    <Tap style={s.smallBtn} onPress={() => switchStop(alt.type, alt.suggestedStop.shortName)} accessibilityLabel="Use this stop">
+                      <Text style={s.smallBtnText}>Use</Text>
+                    </Tap>
+                  ) : null}
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
+      </>
+    );
+  };
+
+  const renderNoRoute = () => {
+    const options = noRouteAlternatives.length
+      ? noRouteAlternatives.map(a => ({
+          key: `nra-${a.suggestedStop.id}-${a.type}`,
+          type: a.type as 'nearby_origin' | 'nearby_destination',
+          name: a.suggestedStop.shortName,
+          meta: `${a.distanceFormatted} · ~${a.walkingMins} min walk`,
+          detail: a.isToday
+            ? `BRT ${a.routeNumber} at ${a.departureTime} (in ${a.minutesUntilDeparture} min) · ₹${a.fare}`
+            : `First bus tomorrow ${a.departureTime} · ₹${a.fare}`,
+        }))
+      : nearbyServiceStations.map(n => ({
+          key: `nss-${n.stop.id}-${n.actionType}`,
+          type: n.actionType,
+          name: n.stop.shortName,
+          meta: `${n.distanceFormatted} · ~${n.walkingMins} min walk`,
+          detail: n.routeSummary,
+        }));
+    return (
+      <>
+        <Image source={ART.bus} style={s.emptyArt} accessibilityIgnoresInvertColors />
+        <EmptyState
+          title="No bus between these stops"
+          body={`There's no direct or connecting bus from ${shortNameOf(fromStation)} to ${shortNameOf(toStation)}.`}
+        />
+        {options.length > 0 ? (
+          <>
+            <SectionHeader title="Try a stop nearby" />
+            <Card>
+              {options.map((o, idx) => (
+                <View key={o.key} style={[s.listRow, idx < options.length - 1 && s.listRowDivider]}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.listTitle} numberOfLines={1}>
+                      {o.name}
+                    </Text>
+                    <Text style={s.listMeta}>{o.meta}</Text>
+                    <Text style={s.listMeta}>{o.detail}</Text>
+                  </View>
+                  <Tap style={s.smallBtn} onPress={() => switchStop(o.type, o.name)} accessibilityLabel={`Use ${o.name}`}>
+                    <Text style={s.smallBtnText}>{o.type === 'nearby_origin' || o.type === 'board' ? 'Board here' : 'Get off here'}</Text>
+                  </Tap>
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
+      </>
+    );
+  };
+
+  const renderPlanner = () => (
+    <>
+      <View style={[s.bleed, s.banner]}>
+        <Image source={BANNER_ART} style={s.bannerArt} resizeMode="cover" accessibilityLabel="Nava Raipur BRTS corridor" />
+        <Gradient from={color.primaryDeep} to={color.primaryDeep} fromOpacity={1} toOpacity={0} style={s.bannerFade} />
+        <View style={s.topBar}>
+          <View style={s.row}>
+            <View style={s.brandMark}>
+              <Bus size={16} color={color.primary} strokeWidth={2.6} />
+            </View>
+            <Text style={s.brandText}>Raipur BRTS</Text>
+          </View>
+          <IconButton
+            style={s.bannerIcon}
+            icon={<Info size={20} color={color.textOnPrimary} strokeWidth={2.2} />}
+            onPress={handleOpenAbout}
+            label="About and support"
+          />
+        </View>
+        <Text style={s.bannerTitle} accessibilityRole="header">
+          Where to?
+        </Text>
+        <Text style={s.bannerSub}>Bus times for Nava Raipur & Raipur BRTS</Text>
+      </View>
+
+      <Card style={[s.searchCard, s.searchLift]}>
+        <View style={s.rails}>
+          <View style={s.railOrigin} />
+          <View style={s.railLine} />
+          <View style={s.railDest} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {renderStationField('from')}
+          <View style={s.hairline} />
+          {renderStationField('to')}
+        </View>
+        <IconButton
+          style={s.swapBtn}
+          onPress={swapStations}
+          label="Swap from and to"
+          icon={
+            <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
+              <ArrowUpDown size={18} color={color.text} strokeWidth={2.2} />
+            </Animated.View>
+          }
+        />
+      </Card>
+
+      {activeTripAlert && !journey ? (
+        <View style={{ marginTop: space.lg }}>
           <ActiveTripCard
             alert={activeTripAlert}
+            containerStyle={{ marginHorizontal: 0, marginTop: 0, marginBottom: 0 }}
             onOpenSettings={() => setSmartAlertModalVisible(true)}
             onDismiss={() => setCancelConfirmVisible(true)}
           />
-        )}
-
-        {/* ========================================================================= */}
-        {/*               1. BUS TICKETS — PLAN YOUR RIDE (CALM / EDITORIAL)           */}
-        {/* ========================================================================= */}
-        {planningMode === 'next' ? (
-          <>
-            {/* DOMINANT FROM / TO SELECTION CARD (PRO TRANSIT UI/UX REDESIGN) */}
-            <View style={styles.headerCard}>
-              <View style={styles.journeyTrackWrapper}>
-                {/* LEFT: VISUAL VERTICAL JOURNEY TRACK */}
-                <View style={styles.journeyTrackCol}>
-                  <View style={styles.journeyDotOrigin}>
-                    <View style={styles.journeyDotInnerOrigin} />
-                  </View>
-                  <View style={styles.journeyTrackLine} />
-                  <View style={styles.journeyDotDest}>
-                    <View style={styles.journeyDotInnerDest} />
-                  </View>
-                </View>
-
-                {/* MIDDLE/MAIN: TWO ELEVATED INTERACTIVE INPUT FIELDS */}
-                <View style={styles.journeyInputsCol}>
-                  {/* FROM INPUT BOX */}
-                  <TouchableOpacity
-                    style={[
-                      styles.stationInputField,
-                      fromStation ? styles.stationInputFieldFilled : null,
-                    ]}
-                    onPress={() => openPicker('from')}
-                    activeOpacity={0.75}
-                    accessibilityRole="button"
-                    accessibilityLabel={fromStation ? `Boarding from ${fromStation}` : "Select boarding stop"}
-                  >
-                    <View style={styles.stationInputContent}>
-                      <Text style={styles.inputLabel}>FROM · BOARDING</Text>
-                      <Text
-                        style={[
-                          styles.stationText,
-                          !fromStation && styles.placeholderText,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {fromStation
-                          ? stops.find(s => s.name === fromStation)?.shortName || fromStation
-                          : 'Select boarding stop...'}
-                      </Text>
-                    </View>
-
-                    {fromStation ? (
-                      <TouchableOpacity
-                        onPress={clearFrom}
-                        style={styles.fieldClearBtn}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        accessibilityLabel="Clear boarding stop"
-                      >
-                        <X size={15} color="#64748B" strokeWidth={2.4} />
-                      </TouchableOpacity>
-                    ) : (
-                      <View style={styles.fieldActionIcon}>
-                        <Search size={14} color="#94A3B8" strokeWidth={2.2} />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-
-                  {/* TO INPUT BOX */}
-                  <TouchableOpacity
-                    style={[
-                      styles.stationInputField,
-                      toStation ? styles.stationInputFieldFilled : null,
-                    ]}
-                    onPress={() => openPicker('to')}
-                    activeOpacity={0.75}
-                    accessibilityRole="button"
-                    accessibilityLabel={toStation ? `Destination is ${toStation}` : "Select destination stop"}
-                  >
-                    <View style={styles.stationInputContent}>
-                      <Text style={styles.inputLabel}>TO · DESTINATION</Text>
-                      <Text
-                        style={[
-                          styles.stationText,
-                          !toStation && styles.placeholderText,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {toStation
-                          ? stops.find(s => s.name === toStation)?.shortName || toStation
-                          : 'Where are you going?'}
-                      </Text>
-                    </View>
-
-                    {toStation ? (
-                      <TouchableOpacity
-                        onPress={clearTo}
-                        style={styles.fieldClearBtn}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        accessibilityLabel="Clear destination stop"
-                      >
-                        <X size={15} color="#64748B" strokeWidth={2.4} />
-                      </TouchableOpacity>
-                    ) : (
-                      <View style={styles.fieldActionIcon}>
-                        <Search size={14} color="#94A3B8" strokeWidth={2.2} />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                {/* FLOATING SWAP BUTTON (RIGHT SIDE, CENTERED BETWEEN FROM & TO) */}
-                <TouchableOpacity
-                  onPress={swapStations}
-                  style={styles.floatingSwapBtn}
-                  activeOpacity={0.8}
-                  accessibilityLabel="Swap origin and destination"
-                >
-                  <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
-                    <ArrowUpDown size={15} color="#18258F" strokeWidth={2.4} />
-                  </Animated.View>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {!fromStation || !toStation ? (
-              /* STATE 1: UNSELECTED PROMPT */
-              <View style={styles.unselectedSection}>
-                {/* RECENT SEARCHES (PREMIUM TRANSIT CARDS) */}
-                {recentSearches.length > 0 && (
-                  <View style={styles.recentSearchesSection}>
-                    <View style={styles.recentSectionHeaderRow}>
-                      <View style={styles.recentHeaderLeft}>
-                        <View style={styles.recentIconSmallBox}>
-                          <Clock size={13} color="#18258F" strokeWidth={2.2} />
-                        </View>
-                        <Text style={styles.recentSectionTitle}>Recent Searches</Text>
-                        <View style={styles.recentCountBadge}>
-                          <Text style={styles.recentCountText}>{recentSearches.length}</Text>
-                        </View>
-                      </View>
-                      <TouchableOpacity
-                        onPress={clearRecentSearches}
-                        style={styles.recentClearBtn}
-                        activeOpacity={0.7}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Clear all recent searches"
-                      >
-                        <Text style={styles.recentClearText}>Clear all</Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.recentCardsList}>
-                      {recentSearches.slice(0, 3).map((item, idx) => {
-                        const fromDisp = stops.find(s => s.name === item.from)?.shortName || item.from;
-                        const toDisp = stops.find(s => s.name === item.to)?.shortName || item.to;
-                        const fare = getFare(item.from, item.to);
-                        const liveJ = calculateJourney(item.from, item.to, currentTimeMins, 'next');
-                        const durationText = liveJ?.durationMins ? `${liveJ.durationMins}m travel` : 'Direct Route';
-
-                        return (
-                          <TouchableOpacity
-                            key={`recent_${item.from}_${item.to}_${idx}`}
-                            style={styles.recentTripCard}
-                            onPress={() => applyRecentSearch(item.from, item.to)}
-                            activeOpacity={0.75}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Recent search from ${fromDisp} to ${toDisp}`}
-                          >
-                            <View style={styles.recentIconWrap}>
-                              <Bus size={17} color="#18258F" strokeWidth={2.2} />
-                            </View>
-
-                            <View style={styles.recentInfoCol}>
-                              <View style={styles.recentStationsRow}>
-                                <Text style={styles.recentStationFrom} numberOfLines={1}>
-                                  {fromDisp}
-                                </Text>
-                                <ArrowRight size={11} color="#94A3B8" strokeWidth={2.4} style={{ marginHorizontal: 6 }} />
-                                <Text style={styles.recentStationTo} numberOfLines={1}>
-                                  {toDisp}
-                                </Text>
-                              </View>
-
-                              <View style={styles.recentMetaRow}>
-                                <Text style={styles.recentMetaText}>{durationText}</Text>
-                                <Text style={styles.recentMetaDot}>·</Text>
-                                <Text style={styles.recentMetaText}>BRTS Direct</Text>
-                              </View>
-                            </View>
-
-                            <View style={styles.recentRightCol}>
-                              {fare ? (
-                                <View style={styles.recentFareBadge}>
-                                  <Text style={styles.recentFareBadgeText}>₹{fare}</Text>
-                                </View>
-                              ) : null}
-                              <View style={styles.recentArrowCircle}>
-                                <ArrowUpRight size={14} color="#18258F" strokeWidth={2.4} />
-                              </View>
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                )}
-
-                {/* CALM & CLEAN EMPTY STATE (ULTRA MINIMAL & ZERO BLOAT) */}
-                <View
-                  style={[
-                    styles.emptyStateSection,
-                    recentSearches.length > 0 && styles.emptyStateWithRecents,
-                  ]}
-                >
-                  <View style={styles.emptyIllustrationWrapper}>
-                    <EditorialBusIllustration
-                      width={160}
-                      height={68}
-                      color="#18258F"
-                      wheelBg="#F7F6F2"
-                      accentColor="#64748B"
-                    />
-                  </View>
-                  <Text style={styles.emptyStateTitle}>Find your next bus</Text>
-                  <Text style={styles.emptyStateSubtitle}>
-                    Select your boarding and destination stations above to view live departures, timetable & fares
-                  </Text>
-                </View>
-              </View>
-            ) : journey ? (
-              /* STATE 2: ACTIVE SEARCH RESULT */
-              <View style={styles.activeSection}>
-                {/* ⚡ SMART ROUTE RECOMMENDATION */}
-                {journey.optimalProximity && !journey.isProximityOptimized && (() => {
-                  const opt = journey.optimalProximity;
-                  const bus = opt.shortHopBus;
-                  const busNumber = bus?.busNumber || journey.routeBadge;
-                  const nextDeparture = bus?.departureTime || journey.fromTime;
-                  const durationMins = bus
-                    ? (bus.totalCommuteMins || bus.busRideMins)
-                    : opt.directWalkingMins;
-                  const stopsCount = bus ? (opt.directDistanceKm <= 3.5 ? '1 stop' : `${journey.intermediateStopsCount} stops`) : 'Direct connection';
-
-                  return (
-                    <View style={styles.smartRouteCard}>
-                      {/* Top Header Row */}
-                      <View style={styles.smartRouteHeaderRow}>
-                        <View style={styles.smartRouteLabelBox}>
-                          <Zap size={12} color="#18258F" strokeWidth={2.6} />
-                          <Text style={styles.smartRoutePreLabel}>RECOMMENDED</Text>
-                        </View>
-                        {opt.minutesSaved > 0 ? (
-                          <View style={styles.smartRouteFasterBadge}>
-                            <Text style={styles.smartRouteFasterText}>
-                              {opt.minutesSaved}m faster
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-
-                      {/* Station Title & Duration / Stops */}
-                      <View style={styles.smartRouteBody}>
-                        <Text style={styles.smartRouteTitle} numberOfLines={1}>
-                          {journey.fromStop.shortName} → {journey.toStop.shortName}
-                        </Text>
-                        <Text style={styles.smartRouteSubMetrics}>
-                          {durationMins} min · {stopsCount}
-                        </Text>
-                      </View>
-
-                      {/* Primary Actionable Bus Row */}
-                      <View style={styles.smartRouteBusRow}>
-                        <View style={styles.smartRouteBusInfo}>
-                          <Bus size={15} color="#18258F" strokeWidth={2.4} />
-                          <Text style={styles.smartRouteBusText} numberOfLines={1}>
-                            <Text style={styles.smartRouteBusBold}>BRT {busNumber.replace(/^BRT\s*/i, '')}</Text>
-                            {' · Next departure '}{nextDeparture}
-                          </Text>
-                        </View>
-
-                        <TouchableOpacity
-                          style={styles.smartRouteViewBtn}
-                          onPress={() => {
-                            if (bus?.dropStationShortName) {
-                              setToStation(bus.dropStationShortName);
-                              setSelectedTripId(null);
-                              triggerCardBounce();
-                            } else {
-                              triggerCardBounce();
-                            }
-                          }}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.smartRouteViewBtnText}>View bus →</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Subtle Secondary Alternative */}
-                      <View style={styles.smartRouteAltRow}>
-                        <Text style={styles.smartRouteAltLabel}>Alternative:</Text>
-                        <Text style={styles.smartRouteAltText}>
-                          {opt.directDistanceKm <= 2.5
-                            ? `Walk ~${opt.directWalkingMins} min or Auto / E-rickshaw ~5 min`
-                            : `Auto / E-rickshaw · ~15 min`}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                })()}
-
-
-                {/* ⚡ SMART OPTIMIZED ROUTE BANNER */}
-                {journey.isProximityOptimized && (
-                  <View style={styles.proximityOptimizedBanner}>
-                    <View style={styles.proximityOptimizedBadge}>
-                      <Zap size={13} color="#FFFFFF" strokeWidth={2.4} />
-                      <Text style={styles.proximityOptimizedBadgeText}>SMART DIRECT ROUTE</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.proximityOptimizedTitle}>
-                        {journey.originalOriginStop
-                          ? `Board at ${journey.fromStop.shortName} (${journey.proximityBoardWalkFormatted || 'nearby'})`
-                          : `Routed to ${journey.toStop.shortName}`}
-                        {journey.targetDestinationStop ? ` · ${journey.proximityWalkFormatted || '1 stop'} to ${journey.targetDestinationStop.shortName}` : ''}
-                      </Text>
-                      <Text style={styles.proximityOptimizedSub}>
-                        {journey.circuitTransferDurationMins ? `${journey.circuitTransferDurationMins}m / ₹${journey.circuitTransferFare || 70} ka detour hata diya gaya hai. ` : ''}Direct Bus {journey.trip.routeNumber} se sirf {journey.durationMins} min me pahunchein (Sirf ₹{journey.fare})!
-                      </Text>
-                    </View>
-                  </View>
-                )}
-
-                {/* NEXT BUS SIGNATURE HERO CARD OR REDESIGNED NO SERVICE CARD */}
-                {journey.serviceEndedToday ? (
-                  <Animated.View
-                    style={[
-                      styles.noServiceCard,
-                      { transform: [{ scale: cardScaleAnim }] },
-                    ]}
-                  >
-                    {/* TOP SECTION: BADGE, HEADLINE, SUBTITLE & BUS SHELTER ILLUSTRATION */}
-                    <View style={styles.noServiceTopRow}>
-                      <View style={styles.noServiceLeftCol}>
-                        {/* NO SERVICE PILL BADGE */}
-                        <View style={styles.noServiceBadge}>
-                          <Clock size={12} color="#EF4444" strokeWidth={2.4} />
-                          <Text style={styles.noServiceBadgeText}>No Service Today</Text>
-                        </View>
-
-                        {/* HEADLINE */}
-                        <Text style={styles.noServiceTitle}>No Buses Left Today</Text>
-
-                        {/* SUBTITLE */}
-                        <Text style={styles.noServiceSubtitle}>
-                          First bus departs tomorrow at {journey.fromTime}.
-                        </Text>
-                      </View>
-
-                      {/* RIGHT ILLUSTRATION */}
-                      <View style={styles.noServiceIllustrationWrap} pointerEvents="none">
-                        <NoServiceBusIllustration width={138} height={82} />
-                      </View>
-                    </View>
-
-                    {/* NEARBY ALTERNATIVE (IF ACTIVE TONIGHT) */}
-                    {journey.nearbyDirectAlternatives && journey.nearbyDirectAlternatives.some(a => a.isToday) && (
-                      <TouchableOpacity
-                        style={styles.heroAlternativeHintPill}
-                        onPress={() => {
-                          const firstActive = journey.nearbyDirectAlternatives?.find(a => a.isToday);
-                          if (firstActive) {
-                            if (firstActive.type === 'nearby_origin') {
-                              setFromStation(firstActive.suggestedStop.shortName);
-                            } else {
-                              setToStation(firstActive.suggestedStop.shortName);
-                            }
-                            setSelectedTripId(null);
-                            triggerCardBounce();
-                          }
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.heroAlternativeHintText}>
-                          {journey.nearbyDirectAlternatives.find(a => a.isToday)?.type === 'nearby_destination'
-                            ? `Take bus till ${journey.nearbyDirectAlternatives.find(a => a.isToday)?.suggestedStop.shortName} tonight (${journey.nearbyDirectAlternatives.find(a => a.isToday)?.stopsAway ? `${journey.nearbyDirectAlternatives.find(a => a.isToday)?.stopsAway} stop${(journey.nearbyDirectAlternatives.find(a => a.isToday)?.stopsAway || 1) > 1 ? 's' : ''} before ${journey.toStop.shortName}` : `${journey.nearbyDirectAlternatives.find(a => a.isToday)?.distanceFormatted} to ${journey.toStop.shortName}`}) ➔`
-                            : `Board from ${journey.nearbyDirectAlternatives.find(a => a.isToday)?.suggestedStop.shortName} tonight ➔`}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {/* MIDDLE SECTION: ROUTE & BUS BOX (MATCHING UPLOADED IMAGE 1) */}
-                    <View style={styles.noServiceRouteBox}>
-                      {/* LEFT: ROUTE DETAILS */}
-                      <View style={styles.noServiceRouteCol}>
-                        <View style={styles.routePinTrack}>
-                          <MapPin size={15} color="#2563EB" strokeWidth={2.5} />
-                          <View style={styles.routePinDashLine} />
-                          <View style={styles.routePinDot} />
-                        </View>
-                        <View style={styles.routePinTextCol}>
-                          <Text style={styles.routeMicroLabel}>ROUTE</Text>
-                          <Text style={styles.routeCodeText}>
-                            {journey.fromStop.code}  <Text style={{ color: '#94A3B8' }}>→</Text>  {journey.toStop.code}
-                          </Text>
-                          <Text style={styles.routeStationNameText} numberOfLines={1}>
-                            {journey.fromStop.shortName} → {journey.toStop.shortName}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* VERTICAL DIVIDER */}
-                      <View style={styles.noServiceDivider} />
-
-                      {/* RIGHT: BUS SERVICE */}
-                      <View style={styles.noServiceBusCol}>
-                        <View style={styles.noServiceBusIconWrap}>
-                          <Bus size={18} color="#18258F" strokeWidth={2.2} />
-                        </View>
-                        <View style={styles.noServiceBusTextCol}>
-                          <Text style={styles.busRouteNumText}>
-                            {journey.routeBadge || `BRT ${journey.trip.routeNumber}`}
-                          </Text>
-                          <Text style={styles.busRouteStatusText} numberOfLines={1}>
-                            Service ended for today
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* BOTTOM SECTION: NEXT SERVICE REMINDER BANNER (MATCHING UPLOADED IMAGE 1) */}
-                    <TouchableOpacity
-                      style={styles.noServiceNextBox}
-                      onPress={handleScheduleNotifications}
-                      activeOpacity={0.8}
-                    >
-                      <View style={styles.noServiceCalendarIconWrap}>
-                        <Calendar size={20} color="#18258F" strokeWidth={2.2} />
-                      </View>
-                      <View style={styles.noServiceNextTextCol}>
-                        <Text style={styles.nextServiceMicroLabel}>NEXT SERVICE</Text>
-                        <Text style={styles.nextServiceTimeText}>
-                          Tomorrow, {journey.fromTime}
-                        </Text>
-                        <Text style={styles.nextServiceSubText}>
-                          Set a reminder and we’ll notify you.
-                        </Text>
-                      </View>
-                      <ChevronRight size={18} color="#94A3B8" />
-                    </TouchableOpacity>
-                  </Animated.View>
-                ) : (
-                  <Animated.View
-                    style={[
-                      styles.modernBusCard,
-                      { transform: [{ scale: cardScaleAnim }] },
-                    ]}
-                  >
-                    <TouchableOpacity
-                      activeOpacity={0.92}
-                      onPress={() => setSelectedTripId(journey.trip.id)}
-                    >
-                      {/* TOP ROW: INFO ON LEFT, 3D RED BUS ON RIGHT */}
-                      <View style={styles.busCardTopRow}>
-                        <View style={styles.busCardLeftCol}>
-                          {/* ● NEXT BUS BADGE */}
-                          <View style={styles.heroLiveBadgeRow}>
-                            <View style={styles.heroLiveDot} />
-                            <Text style={styles.heroLiveBadgeText}>
-                              {journey.isProximityOptimized ? 'SMART DIRECT' : 'NEXT BUS'}
-                            </Text>
-                          </View>
-
-                          {/* DEPARTURE TIME */}
-                          <Text style={styles.busCardTimeText}>{journey.fromTime}</Text>
-
-                          {/* CORRIDOR ROUTE CODES */}
-                          <View style={styles.busCardRouteCodesRow}>
-                            <Text style={styles.busCardRouteCodes}>
-                              {journey.fromStop.code || journey.fromStop.shortName.slice(0, 3).toUpperCase()}
-                            </Text>
-                            <Text style={styles.busCardArrow}>→</Text>
-                            <Text style={styles.busCardRouteCodes}>
-                              {journey.toStop.code || journey.toStop.shortName.slice(0, 4).toUpperCase()}
-                            </Text>
-                          </View>
-
-                          {/* FULL STATION NAMES */}
-                          <Text style={styles.busCardStationNames} numberOfLines={1}>
-                            {journey.originalOriginStop ? `${journey.originalOriginStop.shortName} ➔ ` : ''}
-                            {journey.fromStop.shortName} → {journey.toStop.shortName}
-                            {journey.targetDestinationStop && ` (for ${journey.targetDestinationStop.shortName})`}
-                          </Text>
-
-                          {/* ROUTE META LINE (ROUTE · SERVICE · FARE) */}
-                          <Text style={styles.heroRouteMetaText} numberOfLines={1}>
-                            {journey.routeBadge} · {journey.isTransfer ? `Via ${journey.transferHub}` : 'AC Express'} · ₹{journey.fare}
-                          </Text>
-                        </View>
-
-                        {/* RIGHT 3D BUS ILLUSTRATION WITH PROPERLY ALIGNED CITY SKYLINE BEHIND */}
-                        <View style={styles.busCardRightIllustration} pointerEvents="none">
-                          <View style={styles.busCardCitySkylineBg}>
-                            <CitySkylineSvg width={190} height={90} color="#18258F" opacity={0.18} />
-                          </View>
-                          <Image
-                            source={require('../../assets/images/redbus_3d.png')}
-                            style={styles.busCard3DImage}
-                            resizeMode="contain"
-                          />
-                        </View>
-                      </View>
-
-                      {/* CLEAN DIVIDER */}
-                      <View style={styles.heroDividerLine} />
-
-                      {/* BOTTOM ROW: DEPARTS IN */}
-                      <View style={styles.heroDepartsInRow}>
-                        <Text style={styles.heroDepartsInLabel}>Departs in</Text>
-                        <Text style={styles.heroDepartsInValue}>
-                          {(() => {
-                            let diff = journey.departureMins - currentTimeMins;
-                            if (diff < 0) diff += 1440;
-                            if (diff === 0) return 'NOW';
-                            const hrs = Math.floor(diff / 60);
-                            const mins = diff % 60;
-                            if (hrs > 0) return `${hrs}h ${mins}m`;
-                            return `${mins} min`;
-                          })()}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </Animated.View>
-                )}
-
-                {/* TRANSFER ALERT BANNER */}
-                {journey.isTransfer && (
-                  <View style={styles.transferAlertBanner}>
-                    <View style={styles.transferAlertBadge}>
-                      <Text style={styles.transferAlertBadgeText}>BUS CHANGE</Text>
-                    </View>
-                    <Text style={styles.transferAlertText}>
-                      Take <Text style={{ fontWeight: '700', color: '#18258F' }}>Bus {journey.trip.routeNumber}</Text> → Change at <Text style={{ fontWeight: '700', color: '#18258F' }}>{journey.transferHub}</Text> ({journey.transferWaitMins}m wait) → Take <Text style={{ fontWeight: '700', color: '#059669' }}>Bus {journey.connectingTrip?.routeNumber}</Text>
-                    </Text>
-                  </View>
-                )}
-
-                {/* TRANSFER FAST DIRECT PROXIMITY SHORTCUT */}
-                {journey.isTransfer && journey.optimalProximity?.shortHopBus && (
-                  <TouchableOpacity
-                    style={styles.transferProximityPill}
-                    onPress={() => {
-                      if (journey.optimalProximity?.shortHopBus?.dropStationShortName) {
-                        setToStation(journey.optimalProximity.shortHopBus.dropStationShortName);
-                        setSelectedTripId(null);
-                        triggerCardBounce();
-                      }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Zap size={13} color="#047857" strokeWidth={2.4} />
-                    <Text style={styles.transferProximityPillText}>
-                      ⚡ Fast Option: Take Bus {journey.optimalProximity.shortHopBus.busNumber} to {journey.optimalProximity.shortHopBus.dropStationShortName} in {journey.optimalProximity.shortHopBus.busRideMins}m (Save {journey.optimalProximity.minutesSaved}m) ➔
-                    </Text>
-                  </TouchableOpacity>
-                )}
-
-                {/* SMART TRIP GUARD & STOP ALARM (SLEEK NOTIFICATION STRIP - POSITIONED DIRECTLY UNDER BUS CARD) */}
-                {activeTripAlert ? (
-                  <ActiveTripCard
-                    alert={activeTripAlert}
-                    containerStyle={{ marginHorizontal: 0, marginTop: 0, marginBottom: 14 }}
-                    onOpenSettings={() => setSmartAlertModalVisible(true)}
-                    onDismiss={() => setCancelConfirmVisible(true)}
-                  />
-                ) : (
-                  <TouchableOpacity
-                    style={[styles.onboardSetAlarmBar, { marginBottom: 14 }]}
-                    onPress={() => setSmartAlertModalVisible(true)}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.onboardSetAlarmLeft}>
-                      <Bell size={13.5} color="#93C5FD" strokeWidth={2.4} />
-                      <Text style={styles.onboardSetAlarmTitle}>Trip Alarm</Text>
-                      <Text style={styles.onboardSetAlarmSub}>· Alerts for stops & departures</Text>
-                    </View>
-                    <View style={styles.onboardSetAlarmBtn}>
-                      <Text style={styles.onboardSetAlarmBtnText}>Set</Text>
-                    </View>
-                  </TouchableOpacity>
-                )}
-
-                {/* NEXT DEPARTURES STRIP (CLEAN MINIMAL TEXT ROW) */}
-                {(() => {
-                  const allUpcomingDeps = journey.upcomingDepartures || [];
-                  if (allUpcomingDeps.length === 0) return null;
-
-                  const otherDeps = allUpcomingDeps
-                    .filter(dep => dep.tripId !== journey.trip.id && !dep.isDeparted && !dep.isLastToday)
-                    .slice(0, 3);
-                  if (otherDeps.length === 0) return null;
-
-                  return (
-                    <View style={styles.cleanNextDeparturesCard}>
-                      <View style={styles.cleanNextDeparturesHeaderRow}>
-                        <Text style={styles.cleanNextDeparturesTitle}>
-                          {journey.serviceEndedToday ? "Tomorrow's departures" : "Next departures"}
-                        </Text>
-                        <TouchableOpacity
-                          onPress={() => setDeparturesExpanded(true)}
-                          activeOpacity={0.7}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <Text style={styles.cleanViewFullTimetableLink}>View all departures →</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={styles.cleanNextDeparturesTimesRow}>
-                        {otherDeps.map((dep, idx) => (
-                          <React.Fragment key={`${dep.tripId}_${dep.departureTime}`}>
-                            {idx > 0 && <Text style={styles.cleanNextDepDot}>·</Text>}
-                            <TouchableOpacity
-                              onPress={() => {
-                                setSelectedTripId(dep.tripId);
-                                triggerCardBounce();
-                              }}
-                              activeOpacity={0.7}
-                              style={styles.cleanNextDepBtn}
-                            >
-                              <Text
-                                style={[
-                                  styles.cleanNextDepTimeText,
-                                  journey.trip.id === dep.tripId && styles.cleanNextDepTimeTextSelected,
-                                ]}
-                              >
-                                {dep.departureTime}
-                              </Text>
-                            </TouchableOpacity>
-                          </React.Fragment>
-                        ))}
-                      </View>
-                    </View>
-                  );
-                })()}
-
-                {/* ROUTE STATUS COMPONENT (PRO UI/UX REDESIGN: PROMINENT TRAVEL TIME & SCHEDULE HERO) */}
-                <TouchableOpacity
-                  style={styles.cleanRouteStatusCard}
-                  onPress={() => setRouteDetailsModalVisible(true)}
-                  activeOpacity={0.88}
-                  accessibilityLabel="View full route details and intermediate stops"
-                >
-                  <View style={styles.cleanRouteStatusTopRow}>
-                    <Text style={styles.cleanRouteStatusLabel}>Route status</Text>
-                    <View style={styles.cleanRouteStatusLiveRow}>
-                      <View
-                        style={[
-                          styles.cleanStatusGreenDot,
-                          journey.serviceEndedToday && { backgroundColor: '#94A3B8' },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.cleanRouteStatusLiveText,
-                          journey.serviceEndedToday && { color: '#64748B' },
-                        ]}
-                      >
-                        {journey.serviceEndedToday ? 'Closed for tonight' : 'On schedule'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.cleanRouteStatusStations} numberOfLines={1}>
-                    {journey.fromStop.shortName} → {journey.toStop.shortName}
-                  </Text>
-
-                  {/* PROMINENT TRAVEL TIME & SCHEDULE HERO STRIP */}
-                  <View style={styles.cleanRouteStatusHighlightBox}>
-                    {/* Left: Prominent Travel Time Callout */}
-                    <View style={styles.cleanTravelTimeCol}>
-                      <View style={styles.cleanTravelTimeBadge}>
-                        <Clock size={16} color="#18258F" strokeWidth={2.5} />
-                        <Text style={styles.cleanTravelTimeValue}>{journey.durationMins} min</Text>
-                      </View>
-                      <Text style={styles.cleanTravelTimeSubtext}>
-                        {journey.durationMins >= 60
-                          ? `~${Math.floor(journey.durationMins / 60)}h ${journey.durationMins % 60 ? `${journey.durationMins % 60}m ` : ''}travel time`
-                          : 'Est. travel time'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.cleanRouteStatusDividerVertical} />
-
-                    {/* Right: Departure → Arrival Window & View Route */}
-                    <View style={styles.cleanRouteWindowCol}>
-                      <View style={styles.cleanRouteWindowTimes}>
-                        <Text style={styles.cleanRouteWindowTimeBold}>{journey.fromTime}</Text>
-                        <ArrowRight size={11} color="#64748B" strokeWidth={2.4} style={{ marginHorizontal: 4 }} />
-                        <Text style={styles.cleanRouteWindowTimeBold}>{journey.toTime}</Text>
-                      </View>
-                      <View style={styles.cleanRouteStatusViewBtn}>
-                        <Text style={styles.cleanRouteStatusViewText}>View route →</Text>
-                      </View>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-
-                {/* AVOID TRANSFER — SMART RECOMMENDATION */}
-                {journey.isTransfer && journey.nearbyDirectAlternatives && journey.nearbyDirectAlternatives.length > 0 && (
-                  <View style={styles.nearbyAlternativeCard}>
-                    {/* Header */}
-                    <View style={styles.nearbyAltHeaderRow}>
-                      <View style={styles.nearbyAltIconWrap}>
-                        <Navigation size={13} color="#087F5B" strokeWidth={2.4} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.nearbyAltTitle}>AVOID THE TRANSFER</Text>
-                        <Text style={styles.nearbyAltSub}>
-                          {journey.nearbyDirectAlternatives[0].type === 'nearby_origin'
-                            ? 'A direct bus is available a short walk away.'
-                            : 'A direct bus drops you closer to your destination.'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Recommendation rows */}
-                    {journey.nearbyDirectAlternatives.slice(0, 2).map((alt, idx) => (
-                      <View key={`alt-${idx}`}>
-                        {idx > 0 && <View style={styles.nearbyAltRowDivider} />}
-                        <View style={styles.nearbyAltItemRow}>
-                          {/* Left: info */}
-                          <View style={{ flex: 1, marginRight: 10 }}>
-                            {/* Row 1: Destination + walk time */}
-                            <View style={styles.nearbyAltTopLine}>
-                              <Text style={styles.nearbyAltStationName} numberOfLines={1}>{alt.suggestedStop.shortName}</Text>
-                              <Text style={styles.nearbyAltWalkBadge}>
-                                {alt.stopsAway
-                                  ? `${alt.stopsAway} stop${alt.stopsAway > 1 ? 's' : ''} away`
-                                  : `${alt.walkingMins} min walk`}
-                              </Text>
-                            </View>
-                            {/* Row 2: Bus + leaves in */}
-                            {alt.isToday ? (
-                              <Text style={styles.nearbyAltBusLine} numberOfLines={1}>
-                                {`BRT ${alt.routeNumber} · leaves in ${alt.minutesUntilDeparture} min`}
-                              </Text>
-                            ) : (
-                              <Text style={styles.nearbyAltBusLine} numberOfLines={1}>
-                                {`Service ended · First bus tomorrow at ${alt.departureTime}`}
-                              </Text>
-                            )}
-                            {/* Row 3: Fare */}
-                            <Text style={styles.nearbyAltFareLine}>{`₹${alt.fare}`}</Text>
-                          </View>
-                          {/* Right: CTA */}
-                          {alt.isToday && (
-                            <TouchableOpacity
-                              style={styles.nearbyAltSwitchBtn}
-                              onPress={() => {
-                                if (alt.type === 'nearby_origin') {
-                                  setFromStation(alt.suggestedStop.shortName);
-                                } else {
-                                  setToStation(alt.suggestedStop.shortName);
-                                }
-                                setSelectedTripId(null);
-                                triggerCardBounce();
-                              }}
-                              activeOpacity={0.8}
-                            >
-                              <Text style={styles.nearbyAltSwitchBtnText}>Board →</Text>
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* BUS CHANGE GUIDE — CLEAN REDESIGN */}
-                {journey.isTransfer && (
-                  <View style={styles.busChangeGuideCard}>
-
-                    {/* HEADER */}
-                    <View style={styles.busChangeGuideHeader}>
-                      <View style={styles.busChangeIconBox}>
-                        <ArrowUpDown size={15} color="#2438B8" strokeWidth={2.4} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Text style={styles.busChangeGuideTitle}>Bus change</Text>
-                          <Text style={styles.busChangeCountInline}>1 transfer</Text>
-                        </View>
-                        <Text style={styles.busChangeGuideSubtitle}>Switch at {journey.transferHub}</Text>
-                      </View>
-                    </View>
-
-                    {/* STEP 1 */}
-                    <View style={styles.busChangeLeg}>
-                      <Text style={styles.busChangeLegNumber}>①</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.busChangeLegRoute}>BUS {journey.trip.routeNumber}</Text>
-                        <Text style={styles.busChangeLegStops}>
-                          {journey.fromStop.shortName} → {journey.transferHub}
-                        </Text>
-                        <View style={styles.busChangeTimeRow}>
-                          <View style={styles.busChangeTimeCol}>
-                            <Text style={styles.busChangeTimeValue}>{journey.fromTime}</Text>
-                            <Text style={styles.busChangeTimeLabel}>Board</Text>
-                          </View>
-                          <View style={styles.busChangeTimeCol}>
-                            <Text style={styles.busChangeTimeValue}>{journey.transferArrivalTime || ''}</Text>
-                            <Text style={styles.busChangeTimeLabel}>Get off</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* TRANSFER WAIT BLOCK */}
-                    <View style={styles.busChangeTransferWrap}>
-                      <View style={styles.busChangeTransferConnector} />
-                      <View style={styles.busChangeTransferBox}>
-                        <Clock size={12} color="#B54708" strokeWidth={2.4} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.busChangeTransferTitle}>
-                            {journey.transferWaitMins} min transfer at {journey.transferHub}
-                          </Text>
-                          <Text style={styles.busChangeTransferSub}>
-                            Next bus · {journey.connectingFromTime}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={styles.busChangeTransferConnector} />
-                    </View>
-
-                    {/* STEP 2 */}
-                    <View style={styles.busChangeLeg}>
-                      <Text style={styles.busChangeLegNumber}>②</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.busChangeLegRoute}>BUS {journey.connectingTrip?.routeNumber || 'Connecting'}</Text>
-                        <Text style={styles.busChangeLegStops}>
-                          {journey.transferHub} → {journey.toStop.shortName}
-                        </Text>
-                        <View style={styles.busChangeTimeRow}>
-                          <View style={styles.busChangeTimeCol}>
-                            <Text style={styles.busChangeTimeValue}>{journey.connectingFromTime}</Text>
-                            <Text style={styles.busChangeTimeLabel}>Board</Text>
-                          </View>
-                          <View style={styles.busChangeTimeCol}>
-                            <Text style={styles.busChangeTimeValue}>{journey.toTime}</Text>
-                            <Text style={styles.busChangeTimeLabel}>Arrive</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* FASTER ALTERNATIVE (optional, kept compact) */}
-                    {journey.optimalProximity?.shortHopBus && (
-                      <TouchableOpacity
-                        style={styles.busChangeProximityFooter}
-                        onPress={() => {
-                          if (journey.optimalProximity?.shortHopBus?.dropStationShortName) {
-                            setToStation(journey.optimalProximity.shortHopBus.dropStationShortName);
-                            setSelectedTripId(null);
-                            triggerCardBounce();
-                          }
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Zap size={13} color="#087F5B" strokeWidth={2.4} />
-                        <Text style={styles.busChangeProximityTitle} numberOfLines={1}>
-                          Faster: Bus {journey.optimalProximity.shortHopBus.busNumber} → {journey.optimalProximity.shortHopBus.dropStationShortName} · Save {journey.optimalProximity.minutesSaved}m
-                        </Text>
-                        <Text style={styles.busChangeProximityBtnText}>Switch →</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
-
-
-                {/* PROMOTIONAL BANNER IMAGE */}
-                <TouchableOpacity
-                  style={[styles.homeDownBannerWrap, { height: bannerHeight }]}
-                  activeOpacity={0.9}
-                  onPress={() => setPlanningMode('onboard')}
-                  onLayout={(e) => {
-                    const w = e.nativeEvent.layout.width;
-                    if (w > 0 && Math.abs(w - measuredBannerWidth) > 2) {
-                      setMeasuredBannerWidth(w);
-                    }
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Live Tracking, Smoother Journeys"
-                >
-                  <Image
-                    source={require('../../assets/images/homedown.webp')}
-                    style={[styles.homeDownBannerImage, { width: '100%', height: bannerHeight }]}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={styles.noRouteContainer}>
-                <View style={styles.noRouteHeader}>
-                  <View style={styles.noRouteIconBox}>
-                    <MapPin size={22} color="#DC2626" />
-                  </View>
-                  <Text style={styles.noRouteHeaderTitle}>No Route Found Between Stations</Text>
-                  <Text style={styles.noRouteHeaderSub}>
-                    {fromStation} aur {toStation} ke beech direct ya connecting bus nahi mili.
-                  </Text>
-                </View>
-
-                {/* IF NEARBY DIRECT ALTERNATIVES EXIST */}
-                {noRouteAlternatives.length > 0 ? (
-                  <View style={styles.noRouteSuggestionsBox}>
-                    <View style={styles.noRouteSectionHeader}>
-                      <Navigation size={16} color="#047857" strokeWidth={2.4} />
-                      <Text style={styles.noRouteSectionTitle}>Nearby Stations with Direct Bus</Text>
-                    </View>
-                    <Text style={styles.noRouteSectionSub}>
-                      In paas ke stations se destination tak direct bus chal rahi hai:
-                    </Text>
-
-                    {noRouteAlternatives.map((alt, idx) => (
-                      <View key={`nra-${idx}`} style={styles.noRouteAltCard}>
-                        <View style={{ flex: 1, marginRight: 8 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={styles.noRouteAltStationName}>{alt.suggestedStop.shortName}</Text>
-                            <Text style={styles.noRouteAltDistText}>({alt.distanceFormatted} · ~{alt.walkingMins}m walk)</Text>
-                          </View>
-                          <Text style={styles.noRouteAltDetail}>
-                            {alt.isToday
-                              ? `Bus ${alt.routeNumber} at ${alt.departureTime} (in ${alt.minutesUntilDeparture}m · ~${alt.walkingMins}m walk) · ₹${alt.fare}`
-                              : `Service ended today · First bus tomorrow at ${alt.departureTime} · ₹${alt.fare}`}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.noRouteAltBtn}
-                          onPress={() => {
-                            if (alt.type === 'nearby_origin') {
-                              setFromStation(alt.suggestedStop.shortName);
-                            } else {
-                              setToStation(alt.suggestedStop.shortName);
-                            }
-                            setSelectedTripId(null);
-                            triggerCardBounce();
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.noRouteAltBtnText}>
-                            {alt.type === 'nearby_origin' ? 'Board from here' : 'Drop off here'} ➔
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    ))}
-                  </View>
-                ) : nearbyServiceStations.length > 0 ? (
-                  /* ONLY SHOW NEARBY STATIONS THAT ACTUALLY GO TO DESTINATION */
-                  <View style={styles.noRouteSuggestionsBox}>
-                    <View style={styles.noRouteSectionHeader}>
-                      <Navigation size={16} color="#047857" strokeWidth={2.4} />
-                      <Text style={styles.noRouteSectionTitle}>Paas Ke Station Se Bus Pakdein:</Text>
-                    </View>
-                    <Text style={styles.noRouteSectionSub}>
-                      {fromStation} ke paas in stations se {toStation} ke liye bus milti hai:
-                    </Text>
-
-                    {nearbyServiceStations.map((ns, idx) => (
-                      <View key={`nss-${idx}`} style={styles.noRouteAltCard}>
-                        <View style={{ flex: 1, marginRight: 8 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <Text style={styles.noRouteAltStationName}>{ns.stop.shortName}</Text>
-                            <Text style={styles.noRouteAltDistText}>({ns.distanceFormatted} · ~{ns.walkingMins}m walk)</Text>
-                          </View>
-                          <Text style={styles.noRouteAltDetail}>
-                            {ns.routeSummary}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.noRouteAltBtn}
-                          onPress={() => {
-                            if (ns.actionType === 'board') {
-                              setFromStation(ns.stop.shortName);
-                            } else {
-                              setToStation(ns.stop.shortName);
-                            }
-                            setSelectedTripId(null);
-                            triggerCardBounce();
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.noRouteAltBtnText}>
-                            {ns.actionType === 'board' ? 'Board from here ➔' : 'Drop off here ➔'}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            )}
-          </>
-        ) : (
-          /* ========================================================================= */
-          /*               2. I'M ONBOARD — WATCH YOUR RIDE (LIVE / OPERATIONAL)       */
-          /* ========================================================================= */
-          journey ? (
-            <View style={styles.onboardContainer}>
-              {/* 1. REFINED LIVE ONBOARD HERO CARD (COMPACT, FOCUSED) */}
-              <Animated.View style={[styles.onboardHeroCard, { transform: [{ scale: cardScaleAnim }] }]}>
-                {/* Top Row: Live badge + light bus illustration */}
-                <View style={styles.onboardHeroTopRow}>
-                  <View style={styles.onboardLiveBadge}>
-                    <View style={styles.liveGreenDot} />
-                    <Text style={styles.onboardLiveBadgeText}>LIVE ONBOARD</Text>
-                  </View>
-                  <View style={styles.onboardIllustrationWrapper} pointerEvents="none">
-                    <View style={styles.onboardCitySkylineBg}>
-                      <CitySkylineSvg width={185} height={88} color="#18258F" opacity={0.18} />
-                    </View>
-                    <Image
-                      source={require('../../assets/images/redbus_3d.png')}
-                      style={styles.onboardBus3DImage}
-                      resizeMode="contain"
-                    />
-                  </View>
-                </View>
-
-                {/* Next Stop Label */}
-                <Text style={styles.onboardHeroNextStopLabel}>
-                  {heroNextStopLabel}
-                </Text>
-
-                {/* Station Name */}
-                <Text style={styles.onboardHeroNextStopTitle} numberOfLines={1}>
-                  {heroStationName}
-                </Text>
-
-                {/* Arrival Status */}
-                <View style={styles.onboardHeroEtaRow}>
-                  <View style={styles.onboardHeroEtaBadge}>
-                    <Text style={styles.onboardHeroEtaText}>
-                      {heroEtaBadgeText}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Hairline Divider */}
-                <View style={styles.onboardHeroDivider} />
-
-                {/* Route & Towards Destination context */}
-                <View style={styles.onboardHeroRouteMeta}>
-                  <Text style={styles.onboardHeroTowardsText} numberOfLines={1}>
-                    Towards {journey.toStop.shortName || journey.toStop.name}
-                  </Text>
-                  <Text style={styles.onboardHeroServiceBadge}>
-                    {journey.routeBadge || journey.trip.routeNumber} · {journey.fromTime} Dep
-                  </Text>
-                </View>
-
-                {/* Stops Remaining with thin progress bar */}
-                <View style={styles.onboardHeroProgressContainer}>
-                  <Text style={styles.onboardHeroStopsRemainingText}>
-                    {onboardStopsLeftCount} stops remaining
-                  </Text>
-                  <View style={styles.onboardHeroProgressBarTrack}>
-                    <View
-                      style={[
-                        styles.onboardHeroProgressBarFill,
-                        {
-                          width: `${Math.min(
-                            100,
-                            Math.max(
-                              10,
-                              Math.round(
-                                ((journey.intermediateStops.length - onboardStopsLeftCount) /
-                                  Math.max(1, journey.intermediateStops.length)) *
-                                  100
-                              )
-                            )
-                          )}%`,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              </Animated.View>
-
-              {/* MINIMAL QUICK DEPARTURE PILLS (3-4 times for fast selection) */}
-              {quickDeparturesList.length > 1 && (
-                <View style={styles.quickTimePillsContainer}>
-                  {/* HEADING ROW */}
-                  <View style={styles.quickTimeHeaderRow}>
-                    <View style={styles.quickTimeHeaderLeft}>
-                      <Clock size={13} color="#18258F" strokeWidth={2.4} />
-                      <Text style={styles.quickTimeHeaderTitle}>Departure Time</Text>
-                    </View>
-                    {selectedTripId ? (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSelectedTripId(null);
-                          triggerCardBounce();
-                        }}
-                        style={styles.quickTimeResetBtn}
-                        activeOpacity={0.7}
-                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                      >
-                        <RotateCcw size={10} color="#059669" strokeWidth={2.4} style={{ marginRight: 3 }} />
-                        <Text style={styles.quickTimeResetLink}>Reset to live</Text>
-                      </TouchableOpacity>
-                    ) : (
-                      <Text style={styles.quickTimeHeaderSub}>Select departure</Text>
-                    )}
-                  </View>
-
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.quickTimePillsScroll}
-                  >
-                    {quickDeparturesList.map((dep) => {
-                      const isSel = journey.trip.id === dep.tripId;
-                      return (
-                        <TouchableOpacity
-                          key={`quick_dep_${dep.tripId}_${dep.departureTime}`}
-                          onPress={() => {
-                            if (isSel && selectedTripId) {
-                              setSelectedTripId(null);
-                            } else {
-                              setSelectedTripId(dep.tripId);
-                            }
-                            triggerCardBounce();
-                          }}
-                          style={[
-                            styles.quickTimePill,
-                            isSel && styles.quickTimePillSelected,
-                          ]}
-                          activeOpacity={0.75}
-                        >
-                          {dep.isInTransit && !dep.isArrived && !isSel && (
-                            <View style={styles.quickTimeLiveDot} />
-                          )}
-                          <Text
-                            style={[
-                              styles.quickTimePillText,
-                              isSel && styles.quickTimePillTextSelected,
-                            ]}
-                          >
-                            {dep.departureTime}
-                          </Text>
-                          {isSel && (
-                            <Check size={11} color="#FFFFFF" strokeWidth={3} style={{ marginLeft: 3 }} />
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })}
-
-                    <TouchableOpacity
-                      onPress={() => setDeparturesExpanded(true)}
-                      style={styles.quickTimeMorePill}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={styles.quickTimeMoreText}>More ▾</Text>
-                    </TouchableOpacity>
-                  </ScrollView>
-                </View>
-              )}
-
-              {/* 2. REMAINING TIME & FARE DUAL CARDS */}
-              <View style={styles.metricsGridRow}>
-                {/* CARD 1: ESTIMATED REMAINING TIME (SIGNATURE BLUE THEMED) */}
-                <View style={[styles.metricCard, styles.metricCardRemaining]}>
-                  <View style={styles.metricCardHeader}>
-                    <View style={styles.metricLabelGroup}>
-                      <Clock size={13} color="#93C5FD" strokeWidth={2.4} />
-                      <Text style={[styles.metricCardLabel, styles.metricCardLabelRemaining]}>EST. TIME</Text>
-                    </View>
-                    <View style={[styles.metricBadgeRemaining, { backgroundColor: 'rgba(16, 185, 129, 0.22)', borderColor: '#10B981' }]}>
-                      <Text style={[styles.metricBadgeTextRemaining, { color: '#34D399' }]}>LIVE</Text>
-                    </View>
-                  </View>
-                  <Text style={[styles.metricCardValue, styles.metricCardValueRemaining]}>
-                    {isBeforeDeparture
-                      ? journey.durationMins
-                      : isJourneyCompleted
-                        ? 0
-                        : Math.max(1, journey.arrivalMins - currentTimeMins)}{' '}
-                    <Text style={[styles.metricUnitText, styles.metricUnitTextRemaining]}>min</Text>
-                  </Text>
-                  <Text style={[styles.metricCardSub, styles.metricCardSubRemaining]} numberOfLines={1}>
-                    to {journey.toStop.shortName || journey.toStop.name}
-                  </Text>
-                </View>
-
-                {/* CARD 2: OFFICIAL FARE */}
-                <View style={[styles.metricCard, styles.metricCardFare]}>
-                  <View style={styles.metricCardHeader}>
-                    <View style={styles.metricLabelGroup}>
-                      <ShieldCheck size={13.5} color="#18258F" strokeWidth={2.4} />
-                      <Text style={styles.metricCardLabel}>FARE</Text>
-                    </View>
-                    <View style={styles.metricBadgeFare}>
-                      <Text style={styles.metricBadgeTextFare}>AC RIDE</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.metricCardValue}>₹{journey.fare}</Text>
-                  <Text style={styles.metricCardSub} numberOfLines={1}>
-                    {journey.trip.serviceDay === 'weekend' ? 'Weekend Express' : (journey.trip.serviceName || 'AC Express')}
-                  </Text>
-                </View>
-              </View>
-
-              {/* SMART TRIP GUARD & STOP ALARM (SLEEK NOTIFICATION STRIP) */}
-              {activeTripAlert ? (
-                <ActiveTripCard
-                  alert={activeTripAlert}
-                  containerStyle={{ marginHorizontal: 0, marginTop: 0, marginBottom: 18 }}
-                  onOpenSettings={() => setSmartAlertModalVisible(true)}
-                  onDismiss={() => setCancelConfirmVisible(true)}
-                />
-              ) : (
-                <TouchableOpacity
-                  style={styles.onboardSetAlarmBar}
-                  onPress={() => setSmartAlertModalVisible(true)}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.onboardSetAlarmLeft}>
-                    <Bell size={13.5} color="#93C5FD" strokeWidth={2.4} />
-                    <Text style={styles.onboardSetAlarmTitle}>Trip Alarm</Text>
-                    <Text style={styles.onboardSetAlarmSub}>· Alerts for stops & departures</Text>
-                  </View>
-                  <View style={styles.onboardSetAlarmBtn}>
-                    <Text style={styles.onboardSetAlarmBtnText}>Set</Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-
-              {/* 3. YOUR JOURNEY (COMPACT ROUTE PROGRESS MAP) */}
-              <View style={styles.compactJourneyCard}>
-                <View style={styles.compactJourneyHeader}>
-                  <View style={styles.compactJourneyHeaderLeft}>
-                    <Text style={styles.compactJourneyTitle}>YOUR JOURNEY</Text>
-                    {!isLiveClock && (
-                      <View style={styles.compactJourneySimBadge}>
-                        <Text style={styles.compactJourneySimBadgeText}>PREVIEW</Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {!isLiveClock ? (
-                    <TouchableOpacity
-                      style={styles.compactJourneyResetLiveBtn}
-                      onPress={() => {
-                        setIsLiveClock(true);
-                        setCurrentTimeMins(getCurrentMinutesOfDay());
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <RotateCcw size={11} color="#18258F" strokeWidth={2.4} />
-                      <Text style={styles.compactJourneyResetLiveText}>Reset to Live</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.compactJourneyStopsLeftWrap}>
-                      <View style={styles.liveGreenDotSmall} />
-                      <Text style={styles.compactJourneyStopsLeft}>
-                        {onboardStopsLeftCount} {onboardStopsLeftCount === 1 ? 'stop' : 'stops'} left
-                      </Text>
-                    </View>
-                  )}
-                </View>
-
-                <View style={styles.compactJourneyList}>
-                  {displayedOnboardStops.map(({ stop: stopItem, originalIndex }, localIndex) => {
-                    const isCurrent = originalIndex === activeCurrentStopIdx;
-                    const isPassed = originalIndex < activeCurrentStopIdx;
-                    const isLast = originalIndex === journey.intermediateStops.length - 1;
-                    const isLastInDisplayed = localIndex === displayedOnboardStops.length - 1;
-                    const isBoardingStop = isBeforeDeparture && originalIndex === 0;
-                    const isArrivedAtDest = isJourneyCompleted && isLast;
-                    const minsDiff = Math.max(0, stopItem.mins - currentTimeMins);
-
-                    return (
-                      <TouchableOpacity
-                        key={`${stopItem.name}_${originalIndex}`}
-                        style={[
-                          styles.compactJourneyRow,
-                          isPassed && styles.compactJourneyRowPassed,
-                          isCurrent && styles.compactJourneyRowCurrent,
-                        ]}
-                        onPress={() => {
-                          setCurrentTimeMins(stopItem.mins);
-                          setIsLiveClock(false);
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        {/* DOT / TRACK CONNECTOR */}
-                        <View style={styles.compactJourneyDotCol}>
-                          {/* Upper connector line from previous stop */}
-                          {localIndex > 0 && (
-                            <View
-                              style={[
-                                styles.compactJourneyLineTop,
-                                isPassed && styles.compactJourneyLinePassed,
-                              ]}
-                            />
-                          )}
-
-                          {/* Lower connector line to next stop */}
-                          {!isLastInDisplayed && (
-                            <View
-                              style={[
-                                styles.compactJourneyLineBottom,
-                                (isPassed || isCurrent) && styles.compactJourneyLinePassed,
-                              ]}
-                            />
-                          )}
-
-                          {isPassed ? (
-                            <View style={styles.compactJourneyPassedDotWrap}>
-                              <Check size={10} color="#94A3B8" strokeWidth={2.6} />
-                            </View>
-                          ) : isCurrent ? (
-                            <View style={styles.compactJourneyCurrentDotWrap}>
-                              <View style={styles.compactJourneyCurrentDot} />
-                            </View>
-                          ) : isLast ? (
-                            <View style={styles.compactJourneyDestDot}>
-                              <View style={styles.compactJourneyDestDotInner} />
-                            </View>
-                          ) : (
-                            <View style={styles.compactJourneyUpcomingDot} />
-                          )}
-                        </View>
-
-                        {/* STOP NAME & STATUS / TIME */}
-                        <View style={styles.compactJourneyInfoRow}>
-                          <Text
-                            style={[
-                              styles.compactJourneyStationText,
-                              isPassed && styles.compactJourneyStationPassed,
-                              isCurrent && styles.compactJourneyStationCurrent,
-                              isLast && styles.compactJourneyStationDest,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {stopItem.name}
-                          </Text>
-
-                          {isBoardingStop ? (
-                            <View style={styles.compactJourneyBoardingBadge}>
-                              <Text style={styles.compactJourneyBoardingBadgeText}>
-                                {journey.departureMins - currentTimeMins <= 5 && journey.departureMins - currentTimeMins > 0
-                                  ? `DEPARTS IN ${journey.departureMins - currentTimeMins}M`
-                                  : `BOARDING · ${stopItem.time}`}
-                              </Text>
-                            </View>
-                          ) : isArrivedAtDest ? (
-                            <View style={styles.compactJourneyArrivedBadge}>
-                              <Text style={styles.compactJourneyArrivedBadgeText}>ARRIVED</Text>
-                            </View>
-                          ) : isCurrent ? (
-                            minsDiff <= 1 ? (
-                              <View style={styles.compactJourneyNowBadge}>
-                                <Text style={styles.compactJourneyNowBadgeText}>ARRIVING NOW</Text>
-                              </View>
-                            ) : (
-                              <View style={styles.compactJourneyInMinBadge}>
-                                <Text style={styles.compactJourneyInMinBadgeText}>IN {minsDiff} MIN</Text>
-                              </View>
-                            )
-                          ) : isPassed ? null : (
-                            <Text
-                              style={[
-                                styles.compactJourneyTimeText,
-                                isLast && styles.compactJourneyTimeTextDest,
-                              ]}
-                            >
-                              {stopItem.time}
-                            </Text>
-                          )}
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* JOURNEY FOOTER META & DETAILS */}
-                <View style={styles.compactJourneyFooter}>
-                  <Text style={styles.compactJourneyFooterMeta}>
-                    {journey.intermediateStops.length} stops total · Nava Raipur BRTS
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => setRouteDetailsModalVisible(true)}
-                    activeOpacity={0.7}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                  >
-                    <Text style={styles.compactJourneyViewFullRouteLink}>
-                      Details ↗
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.noRouteBox}>
-              <Text style={styles.noRouteTitle}>No Active Bus Found</Text>
-              <Text style={styles.noRouteSub}>
-                Please select an active route from the station picker.
+        </View>
+      ) : null}
+
+      <View style={{ marginTop: space.lg }}>
+        {!fromStation || !toStation ? renderPlannerHome() : journey ? renderResults(journey) : renderNoRoute()}
+      </View>
+    </>
+  );
+
+  /* ------------------------------------------------------------------ */
+  /*  ON BOARD                                                           */
+  /* ------------------------------------------------------------------ */
+  const renderOnboard = () => {
+    const j = journey;
+    const header = (
+      <View style={s.topBar}>
+        <Tap style={s.backBtn} onPress={() => setPlanningMode('next')} accessibilityLabel="Back to trip planner">
+          <ArrowLeft size={20} color={color.text} strokeWidth={2.2} />
+          <Text style={s.backText}>Trip</Text>
+        </Tap>
+        {j ? (
+          <Tap style={s.textBtn} onPress={() => setDeparturesExpanded(true)} accessibilityLabel="Change bus">
+            <Text style={s.linkText}>Change bus</Text>
+          </Tap>
+        ) : null}
+      </View>
+    );
+
+    if (!j) {
+      return (
+        <>
+          {header}
+          <EmptyState
+            icon={<Bus size={24} color={color.textSecondary} strokeWidth={2.2} />}
+            title="Pick your stops first"
+            body="Choose where you boarded and where you're getting off to follow the bus stop by stop."
+            action={<Button label="Plan a trip" onPress={() => setPlanningMode('next')} style={{ marginTop: space.sm, alignSelf: 'stretch' }} />}
+          />
+        </>
+      );
+    }
+
+    const route = routeLabel(j.trip.route, j.trip.routeNumber);
+    const rc = routeColor(route);
+    const total = Math.max(1, j.intermediateStops.length);
+    const progress = Math.min(100, Math.max(6, Math.round(((total - onboardStopsLeftCount) / total) * 100)));
+    const minsLeft = isBeforeDeparture ? j.durationMins : isJourneyCompleted ? 0 : Math.max(1, j.arrivalMins - currentTimeMins);
+    const label = heroNextStopLabel.charAt(0) + heroNextStopLabel.slice(1).toLowerCase();
+
+    return (
+      <>
+        {header}
+        <Text style={s.pageTitle} accessibilityRole="header">
+          On board
+        </Text>
+
+        <Animated.View style={[s.cardBase, s.hero, { transform: [{ scale: cardScaleAnim }] }]}>
+          <View style={s.heroTop}>
+            <View style={s.row}>
+              <RouteBadge route={route} tripId={j.trip.id} />
+              <Text style={s.heroService} numberOfLines={1}>
+                to {j.toStop.shortName}
               </Text>
             </View>
-          )
-        )}
+            <View style={s.scheduledPill}>
+              <Clock size={12} color={color.textSecondary} strokeWidth={2.4} />
+              <Text style={s.scheduledText}>Scheduled</Text>
+            </View>
+          </View>
+          <Text style={s.heroLabel}>{label}</Text>
+          <Text style={s.onboardStop} numberOfLines={2}>
+            {heroStationName}
+          </Text>
+          <Text style={s.onboardEta}>{heroEtaBadgeText.replace(/^●\s*/, '')}</Text>
 
+          <View style={s.progressTrack}>
+            <View style={[s.progressFill, { width: `${progress}%`, backgroundColor: rc }]} />
+          </View>
+          <View style={s.heroFooterPlain}>
+            <Text style={s.heroMeta}>
+              {onboardStopsLeftCount} {onboardStopsLeftCount === 1 ? 'stop' : 'stops'} left
+            </Text>
+            <Text style={s.heroMeta}>Arrive {j.toTime}</Text>
+          </View>
+        </Animated.View>
 
+        {quickDeparturesList.length > 1 ? (
+          <>
+            <SectionHeader
+              title="Which bus are you on?"
+              actionLabel={selectedTripId ? 'Reset' : undefined}
+              onAction={
+                selectedTripId
+                  ? () => {
+                      setSelectedTripId(null);
+                      triggerCardBounce();
+                    }
+                  : undefined
+              }
+            />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
+              {quickDeparturesList.map(dep => (
+                <Chip
+                  key={`quick_${dep.tripId}_${dep.departureTime}`}
+                  label={dep.departureTime}
+                  selected={j.trip.id === dep.tripId}
+                  onPress={() => {
+                    setSelectedTripId(j.trip.id === dep.tripId && selectedTripId ? null : dep.tripId);
+                    triggerCardBounce();
+                  }}
+                />
+              ))}
+              <Chip label="All times" onPress={() => setDeparturesExpanded(true)} />
+            </ScrollView>
+          </>
+        ) : null}
+
+        <View style={[s.actionsRow, { marginTop: space.lg }]}>
+          <Card style={s.metric}>
+            <Text style={s.metricLabel}>Time left</Text>
+            <Text style={s.metricValue}>
+              {minsLeft}
+              <Text style={s.metricUnit}> min</Text>
+            </Text>
+            <Text style={s.listMeta} numberOfLines={1}>
+              to {j.toStop.shortName}
+            </Text>
+          </Card>
+          <Card style={s.metric}>
+            <Text style={s.metricLabel}>Fare</Text>
+            <Text style={s.metricValue}>₹{j.fare}</Text>
+            <Text style={s.listMeta} numberOfLines={1}>
+              {j.trip.serviceDay === 'weekend' ? 'Weekend service' : j.trip.serviceName || 'AC Express'}
+            </Text>
+          </Card>
+        </View>
+
+        <View style={{ marginTop: space.md }}>
+          {activeTripAlert ? (
+            <ActiveTripCard
+              alert={activeTripAlert}
+              containerStyle={{ marginHorizontal: 0, marginTop: 0, marginBottom: 0 }}
+              onOpenSettings={() => setSmartAlertModalVisible(true)}
+              onDismiss={() => setCancelConfirmVisible(true)}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              label="Wake me before my stop"
+              icon={<Bell size={18} color={color.text} strokeWidth={2.2} />}
+              onPress={() => setSmartAlertModalVisible(true)}
+            />
+          )}
+        </View>
+
+        <SectionHeader
+          title="Stops"
+          actionLabel={!isLiveClock ? 'Back to now' : 'Route details'}
+          onAction={
+            !isLiveClock
+              ? () => {
+                  setIsLiveClock(true);
+                  setCurrentTimeMins(getCurrentMinutesOfDay());
+                }
+              : () => setRouteDetailsModalVisible(true)
+          }
+        />
+        {!isLiveClock ? <Text style={[s.listMeta, { marginBottom: space.sm }]}>Previewing a stop. Times shown as if you were there.</Text> : null}
+        <Card style={{ paddingVertical: space.sm }}>
+          {displayedOnboardStops.map(({ stop: st, originalIndex: i }, local) => {
+            const isCurrent = i === activeCurrentStopIdx;
+            const isPassed = i < activeCurrentStopIdx;
+            const isLast = i === j.intermediateStops.length - 1;
+            const minsDiff = Math.max(0, st.mins - currentTimeMins);
+            const status = isBeforeDeparture && i === 0
+              ? `Board ${st.time}`
+              : isJourneyCompleted && isLast
+                ? 'Arrived'
+                : isCurrent
+                  ? minsDiff <= 1
+                    ? 'Arriving now'
+                    : `in ${minsDiff} min`
+                  : isPassed
+                    ? ''
+                    : st.time;
+            return (
+              <Tap
+                key={`${st.name}_${i}`}
+                style={[s.stopRow, isCurrent && s.stopRowCurrent]}
+                onPress={() => {
+                  setCurrentTimeMins(st.mins);
+                  setIsLiveClock(false);
+                }}
+                accessibilityLabel={`${st.name}${status ? `, ${status}` : ', passed'}`}
+              >
+                <View style={s.stopRail}>
+                  {local > 0 ? <View style={[s.stopLineTop, { backgroundColor: isPassed || isCurrent ? color.borderStrong : rc }]} /> : null}
+                  {local < displayedOnboardStops.length - 1 ? (
+                    <View style={[s.stopLineBottom, { backgroundColor: isPassed ? color.borderStrong : rc }]} />
+                  ) : null}
+                  <View
+                    style={[
+                      s.stopDot,
+                      { borderColor: isPassed ? color.borderStrong : rc },
+                      isCurrent && [s.stopDotCurrent, { backgroundColor: rc }],
+                      isLast && !isCurrent && { backgroundColor: rc },
+                    ]}
+                  />
+                </View>
+                <Text
+                  style={[s.stopName, isPassed && s.stopNamePassed, (isCurrent || isLast) && s.stopNameStrong]}
+                  numberOfLines={1}
+                >
+                  {st.name}
+                </Text>
+                {status ? <Text style={[s.stopTime, isCurrent && { color: rc }]}>{status}</Text> : null}
+              </Tap>
+            );
+          })}
+        </Card>
+      </>
+    );
+  };
+
+  /* ------------------------------------------------------------------ */
+  /*  SHEETS                                                             */
+  /* ------------------------------------------------------------------ */
+  const renderSheetHeader = (title: string, subtitle: string | undefined, onClose: () => void) => (
+    <>
+      <View style={s.sheetHandle} />
+      <View style={s.sheetHeader}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.sheetTitle}>{title}</Text>
+          {subtitle ? (
+            <Text style={s.listMeta} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <IconButton icon={<X size={20} color={color.textSecondary} strokeWidth={2.2} />} onPress={onClose} label="Close" />
+      </View>
+    </>
+  );
+
+  const renderSearchBar = (value: string, onChange: (t: string) => void, placeholder: string, onBack: () => void, autoFocus: boolean) => (
+    <View style={[s.searchHeader, { paddingTop: Math.max(insets.top, space.md) }]}>
+      <IconButton icon={<ArrowLeft size={20} color={color.text} strokeWidth={2.2} />} onPress={onBack} label="Back" />
+      <View style={[s.searchBox, isSearchFocused && s.searchBoxFocused]}>
+        <Search size={18} color={color.textTertiary} strokeWidth={2.2} />
+        <TextInput
+          style={[s.searchInput, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+          placeholder={placeholder}
+          placeholderTextColor={color.textTertiary}
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setIsSearchFocused(true)}
+          onBlur={() => setIsSearchFocused(false)}
+          autoFocus={autoFocus}
+          accessibilityLabel={placeholder}
+        />
+        {value ? (
+          <Tap onPress={() => onChange('')} hitSlop={10} accessibilityLabel="Clear search">
+            <X size={18} color={color.textTertiary} />
+          </Tap>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={s.safeArea} edges={['top']}>
+      <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {planningMode === 'next' ? renderPlanner() : renderOnboard()}
       </ScrollView>
 
-      {/* SMART ALERT & WAKE-UP STOP ALARM MODAL */}
       <SmartAlertModal
         visible={smartAlertModalVisible}
         onClose={() => setSmartAlertModalVisible(false)}
@@ -2628,7 +1649,6 @@ export default function LiveBusScreen() {
         onCancelAlert={handleCancelSmartAlert}
       />
 
-      {/* CANCEL TRIP ALARM CONFIRMATION POPUP (MATCHES APP THEME) */}
       <CancelAlarmModal
         visible={cancelConfirmVisible}
         onClose={() => setCancelConfirmVisible(false)}
@@ -2638,259 +1658,73 @@ export default function LiveBusScreen() {
         toStop={activeTripAlert?.toStop}
       />
 
-      <Modal
-        visible={modalVisible}
-        animationType="none"
-        transparent={true}
-        onRequestClose={closePicker}
-      >
-        <View style={styles.modalOverlay}>
-          {/* TAP OVERLAY OUTSIDE TO CLOSE */}
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={closePicker}
-          />
-
-          {/* FULL-WIDTH SEARCH CONTAINER */}
-          <Animated.View
-            style={[
-              styles.drawerContainer,
-              { transform: [{ translateY: drawerSlideAnim }] },
-            ]}
-          >
-            {/* TOP SEARCH BAR PILL WITH INLINE BACK ARROW (AS IN UPLOADED IMAGE 1) */}
-            <View style={[styles.searchHeaderWrapper, { paddingTop: Math.max(insets.top, 14) }]}>
-              <View style={[styles.searchPillContainer, isSearchFocused && styles.searchPillFocused]}>
-                <TouchableOpacity
-                  onPress={closePicker}
-                  style={styles.searchBackBtn}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Back to journey planner"
-                >
-                  <ArrowLeft size={20} color="#10131A" strokeWidth={2.2} />
-                </TouchableOpacity>
-
-                <TextInput
-                  style={[styles.searchInputPill, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}]}
-                  placeholder={activePicker === 'from' ? 'Search Boarding Point' : 'Search Destination Point'}
-                  placeholderTextColor="#9CA3AF"
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  onFocus={() => setIsSearchFocused(true)}
-                  onBlur={() => setIsSearchFocused(false)}
-                  autoFocus={true}
-                />
-
-                {searchQuery ? (
-                  <TouchableOpacity
-                    onPress={() => setSearchQuery('')}
-                    style={styles.searchClearBtn}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <X size={16} color="#6B7280" />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-
-            {/* SECTION HEADING: Popular Stations near you (AS IN UPLOADED IMAGE 1) */}
-            <View style={styles.searchSectionHeaderRow}>
-              <Text style={styles.searchSectionTitle}>
-                {searchQuery ? 'Search Results' : 'Popular Stations near you'}
-              </Text>
-            </View>
-
-            {/* FULL-WIDTH STATIONS LIST */}
-            <FlatList
-              data={filteredStops}
-              keyExtractor={item => item.id}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.drawerListContent}
-              renderItem={({ item }) => {
-                const isSelected =
-                  (activePicker === 'from' && fromStation === item.name) ||
-                  (activePicker === 'to' && toStation === item.name);
-
-                return (
-                  <TouchableOpacity
-                    style={[styles.drawerItemRow, isSelected && styles.drawerItemRowSelected]}
-                    onPress={() => selectStation(item)}
-                    activeOpacity={0.65}
-                  >
-                    <View style={styles.drawerItemInfoCol}>
-                      <View style={styles.drawerItemTitleRow}>
-                        <Text
-                          style={[
-                            styles.drawerItemName,
-                            isSelected && styles.drawerItemNameSelected,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {item.name}
-                        </Text>
-                        <View style={styles.drawerItemCodeBadge}>
-                          <Text style={styles.drawerItemCodeText}>{item.code}</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.drawerItemSub} numberOfLines={1}>
-                        {item.hindiName} · {item.landmark}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
-              ListEmptyComponent={
-                <View style={styles.drawerEmptyBox}>
-                  <Text style={styles.drawerEmptyText}>
-                    Koi station nahi mila "{searchQuery}" ke liye
-                  </Text>
-                  <Text style={styles.drawerEmptySub}>
-                    Try searching by stop name, landmark, or terminal code
-                  </Text>
-                </View>
-              }
+      {/* STOP PICKER */}
+      <Modal visible={modalVisible} animationType="none" transparent onRequestClose={closePicker}>
+        <View style={s.overlay}>
+          <Animated.View style={[s.fullSheet, { transform: [{ translateY: drawerSlideAnim }] }]}>
+            {renderSearchBar(
+              searchQuery,
+              setSearchQuery,
+              activePicker === 'from' ? 'Search boarding stop' : 'Search destination',
+              closePicker,
+              true
+            )}
+            <StopPickerList
+              stops={filteredStops}
+              allStops={stops}
+              searching={!!searchQuery.trim()}
+              query={searchQuery}
+              selectedName={activePicker === 'from' ? fromStation : toStation}
+              otherName={activePicker === 'from' ? toStation : fromStation}
+              otherLabel={activePicker === 'from' ? 'To' : 'From'}
+              onSelect={selectStation}
             />
           </Animated.View>
         </View>
       </Modal>
 
-      {/* --- ALL POPULAR ROUTES FULL-WIDTH MODAL (VIEW ALL) --- */}
-      <Modal
-        visible={allPopularModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setAllPopularModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setAllPopularModalVisible(false)}
-          />
-
-          <View style={styles.drawerContainer}>
-            {/* SEARCH PILL BAR WITH INLINE BACK ARROW */}
-            <View style={[styles.searchHeaderWrapper, { paddingTop: Math.max(insets.top, 14) }]}>
-              <View style={styles.searchPillContainer}>
-                <TouchableOpacity
-                  onPress={() => setAllPopularModalVisible(false)}
-                  style={styles.searchBackBtn}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Close popular routes"
-                >
-                  <ArrowLeft size={20} color="#10131A" strokeWidth={2.2} />
-                </TouchableOpacity>
-
-                <TextInput
-                  style={[styles.searchInputPill, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}]}
-                  placeholder="Search popular routes or stops..."
-                  placeholderTextColor="#9CA3AF"
-                  value={popularSearchQuery}
-                  onChangeText={setPopularSearchQuery}
-                  autoFocus={false}
-                />
-
-                {popularSearchQuery ? (
-                  <TouchableOpacity
-                    onPress={() => setPopularSearchQuery('')}
-                    style={styles.searchClearBtn}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <X size={16} color="#6B7280" />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-
-            {/* CATEGORY FILTER CHIPS */}
-            <View style={styles.categoryChipsWrapper}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChipsScroll}>
-                {[
-                  { id: 'all', label: 'All Routes' },
-                  { id: 'secretariat', label: 'Govt Secretariat' },
-                  { id: 'campus', label: 'Colleges & IIIT' },
-                  { id: 'tourist', label: 'Tourist & Safari' },
-                  { id: 'hospital', label: 'Hospitals' },
-                  { id: 'shuttle', label: 'Feeder & Loops' },
-                ].map(chip => (
-                  <TouchableOpacity
-                    key={chip.id}
-                    onPress={() => setPopularCategory(chip.id as any)}
-                    style={[
-                      styles.categoryChip,
-                      popularCategory === chip.id && styles.categoryChipActive,
-                    ]}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryChipText,
-                        popularCategory === chip.id && styles.categoryChipTextActive,
-                      ]}
-                    >
-                      {chip.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-
-            {/* SECTION TITLE */}
-            <View style={styles.searchSectionHeaderRow}>
-              <Text style={styles.searchSectionTitle}>
-                {popularSearchQuery ? `Matching Routes (${filteredPopularRoutes.length})` : `Popular Routes (${filteredPopularRoutes.length})`}
-              </Text>
-            </View>
-
-            {/* FLATLIST OF POPULAR ROUTE CARDS */}
+      {/* ALL POPULAR ROUTES */}
+      <Modal visible={allPopularModalVisible} animationType="slide" transparent onRequestClose={() => setAllPopularModalVisible(false)}>
+        <View style={s.overlay}>
+          <View style={s.fullSheet}>
+            {renderSearchBar(popularSearchQuery, setPopularSearchQuery, 'Search routes or stops', () => setAllPopularModalVisible(false), false)}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chipRow, { paddingHorizontal: space.lg }]} style={{ flexGrow: 0 }}>
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'secretariat', label: 'Secretariat' },
+                { id: 'campus', label: 'Colleges' },
+                { id: 'tourist', label: 'Tourist' },
+                { id: 'hospital', label: 'Hospitals' },
+                { id: 'shuttle', label: 'Feeder' },
+              ].map(c => (
+                <Chip key={c.id} label={c.label} selected={popularCategory === c.id} onPress={() => setPopularCategory(c.id as any)} />
+              ))}
+            </ScrollView>
+            <Text style={s.sheetSection}>{filteredPopularRoutes.length} routes</Text>
             <FlatList
               data={filteredPopularRoutes}
               keyExtractor={item => item.id}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={[styles.drawerListContent, { paddingHorizontal: 16 }]}
-              renderItem={({ item }) => {
-                const routeFare = getFare(item.from, item.to) || item.fare;
-                return (
-                  <TouchableOpacity
-                    style={styles.popularCard}
-                    onPress={() => selectPopularRoute(item)}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.popularIconWrap}>
-                      <Bus size={20} color="#18258F" strokeWidth={2.2} />
-                    </View>
-
-                    <View style={styles.popularInfoCol}>
-                      <View style={styles.popularTitleRow}>
-                        <Text style={styles.popularStationText}>{item.fromDisplay}</Text>
-                        <ArrowRight size={12} color="#94A3B8" strokeWidth={2.2} style={{ marginHorizontal: 6 }} />
-                        <Text style={styles.popularStationText}>{item.toDisplay}</Text>
-                      </View>
-                      <Text style={styles.popularMetaText}>
-                        {item.typicalDuration}  ·  {item.tag}
-                      </Text>
-                    </View>
-
-                    <View style={styles.popularRightCol}>
-                      <View style={styles.popularFareBadge}>
-                        <Text style={styles.popularFareBadgeText}>₹{routeFare}</Text>
-                      </View>
-                      <ChevronRight size={16} color="#9CA3AF" style={{ marginLeft: 8 }} />
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
+              contentContainerStyle={{ paddingBottom: space.xxxl }}
+              renderItem={({ item }) => (
+                <Tap style={s.pickRow} onPress={() => selectPopularRoute(item)} accessibilityLabel={`${item.fromDisplay} to ${item.toDisplay}`}>
+                  <View style={s.listIcon}>
+                    <Bus size={18} color={color.primary} strokeWidth={2.2} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.listTitle} numberOfLines={1}>
+                      {item.fromDisplay} <Text style={s.listArrow}>→</Text> {item.toDisplay}
+                    </Text>
+                    <Text style={s.listMeta} numberOfLines={1}>
+                      {item.typicalDuration} · {item.tag}
+                    </Text>
+                  </View>
+                  <Text style={s.listFare}>₹{getFare(item.from, item.to) || item.fare}</Text>
+                </Tap>
+              )}
               ListEmptyComponent={
-                <View style={styles.drawerEmptyBox}>
-                  <Text style={styles.drawerEmptyText}>
-                    Koi route nahi mila "{popularSearchQuery}" ke liye
-                  </Text>
-                  <Text style={styles.drawerEmptySub}>
-                    Try clearing filters or search by station name
-                  </Text>
+                <View style={s.pickEmpty}>
+                  <Text style={s.listTitle}>No routes match</Text>
+                  <Text style={s.listMeta}>Clear the filter or search by stop name.</Text>
                 </View>
               }
             />
@@ -2898,5223 +1732,537 @@ export default function LiveBusScreen() {
         </View>
       </Modal>
 
-      {/* --- ROUTE DETAILS POPUP MODAL (PREMIUM THEMED SHEET) --- */}
+      {/* ROUTE DETAILS */}
       <Modal
         visible={routeDetailsModalVisible && !!journey}
         animationType="slide"
-        transparent={true}
+        transparent
         onRequestClose={() => setRouteDetailsModalVisible(false)}
       >
-        <View style={styles.routeModalOverlay}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setRouteDetailsModalVisible(false)}
-          />
-
-          {journey && (
-            <View style={styles.routeModalContainer}>
-              {/* TOP DRAG HANDLE */}
-              <View style={styles.routeModalDragHandle} />
-
-              {/* MODAL HEADER */}
-              <View style={styles.routeModalHeaderRow}>
-                <View style={{ flex: 1, marginRight: 12 }}>
-                  <View style={styles.routeModalBadgeRow}>
-                    <View style={styles.routeModalCategoryBadge}>
-                      <Text style={styles.routeModalCategoryBadgeText}>CORRIDOR ROUTE</Text>
-                    </View>
-                    <View style={styles.routeModalLiveStatusPill}>
-                      <View style={styles.routeModalLiveDot} />
-                      <Text style={styles.routeModalLiveText}>On schedule</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.routeModalTitle}>Route Details</Text>
-                  <Text style={styles.routeModalSubtitle} numberOfLines={1}>
-                    {journey.fromStop.shortName} → {journey.toStop.shortName}
+        <View style={s.overlayBottom}>
+          <Tap style={StyleSheet.absoluteFill} pressedStyle={null} onPress={() => setRouteDetailsModalVisible(false)} accessibilityLabel="Close" />
+          {journey ? (
+            <View style={[s.sheet, { maxHeight: '88%' }]}>
+              {renderSheetHeader('Route details', `${journey.fromStop.shortName} → ${journey.toStop.shortName}`, () =>
+                setRouteDetailsModalVisible(false)
+              )}
+              <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: Math.max(insets.bottom, space.lg) + space.lg }}>
+                <View style={s.summaryRow}>
+                  <RouteBadge route={routeLabel(journey.trip.route, journey.trip.routeNumber)} tripId={journey.trip.id} />
+                  <Text style={[s.heroService, { flex: 1 }]} numberOfLines={1}>
+                    {journey.trip.serviceName || 'AC Express'}
                   </Text>
+                  <Text style={s.depTime}>₹{journey.fare}</Text>
+                </View>
+                <View style={s.statsRow}>
+                  {[
+                    { k: 'Departs', v: journey.fromTime },
+                    { k: 'Arrives', v: journey.toTime },
+                    { k: 'Ride', v: `${journey.durationMins} min` },
+                    { k: 'Stops', v: String(journey.intermediateStops.length) },
+                  ].map(stat => (
+                    <View key={stat.k} style={s.stat}>
+                      <Text style={s.metricLabel}>{stat.k}</Text>
+                      <Text style={s.statValue}>{stat.v}</Text>
+                    </View>
+                  ))}
                 </View>
 
-                <TouchableOpacity
-                  onPress={() => setRouteDetailsModalVisible(false)}
-                  style={styles.routeModalCloseBtn}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Close route details"
-                >
-                  <X size={18} color="#475569" strokeWidth={2.2} />
-                </TouchableOpacity>
-              </View>
+                {journey.isTransfer && journey.transferHub ? (
+                  <Callout
+                    tone="warning"
+                    icon={<Info size={16} color={color.warning} strokeWidth={2.4} />}
+                    title={`Change bus at ${journey.transferHub}`}
+                    body={`Take ${journey.connectingTrip?.route || 'the connecting bus'} · about ${journey.transferWaitMins ?? 5} min wait.`}
+                    style={{ marginTop: space.lg }}
+                  />
+                ) : null}
 
-              {/* SCROLLABLE ROUTE DETAILS */}
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={[
-                  styles.routeModalScrollContent,
-                  { paddingBottom: Math.max(insets.bottom, 20) + 16 },
-                ]}
-              >
-                {/* 1. ROYAL NAVY HERO CARD */}
-                <View style={styles.routeModalHeroCard}>
-                  {/* HERO TOP BADGES */}
-                  <View style={styles.routeModalHeroTop}>
-                    <View style={styles.routeModalHeroPillGroup}>
-                      <View style={styles.routeModalRoutePill}>
-                        <Text style={styles.routeModalRoutePillText}>
-                          {journey.routeBadge || journey.trip.routeNumber}
-                        </Text>
-                      </View>
-                      <View style={styles.routeModalServicePill}>
-                        <Text style={styles.routeModalServicePillText}>
-                          {journey.trip.serviceName || 'AC Express'}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.routeModalFareTag}>₹{journey.fare}</Text>
-                  </View>
-
-                  {/* ORIGIN & DESTINATION JOURNEY PATH */}
-                  <View style={styles.routeModalPathRow}>
-                    <View style={styles.routeModalPathStationCol}>
-                      <View style={styles.routeModalPathDotOrigin} />
-                      <Text style={styles.routeModalStationName} numberOfLines={1}>
-                        {journey.fromStop.name}
-                      </Text>
-                      <Text style={styles.routeModalTimeText}>
-                        Dep {journey.fromTime}
-                      </Text>
-                    </View>
-
-                    <View style={styles.routeModalPathMidCol}>
-                      <ArrowRight size={16} color="#93C5FD" strokeWidth={2.2} />
-                      <Text style={styles.routeModalDurationPill}>
-                        {journey.durationMins}m
-                      </Text>
-                    </View>
-
-                    <View style={[styles.routeModalPathStationCol, { alignItems: 'flex-end' }]}>
-                      <View style={styles.routeModalPathDotDest} />
-                      <Text style={[styles.routeModalStationName, { textAlign: 'right' }]} numberOfLines={1}>
-                        {journey.toStop.name}
-                      </Text>
-                      <Text style={[styles.routeModalTimeText, { textAlign: 'right' }]}>
-                        Arr {journey.toTime}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* METRIC STATS ROW */}
-                  <View style={styles.routeModalStatsRow}>
-                    <View style={styles.routeModalStatBox}>
-                      <Clock size={13} color="#BFDBFE" strokeWidth={2.2} />
-                      <Text style={styles.routeModalStatVal}>{journey.durationMins} min</Text>
-                      <Text style={styles.routeModalStatLabel}>Duration</Text>
-                    </View>
-                    <View style={styles.routeModalStatDivider} />
-                    <View style={styles.routeModalStatBox}>
-                      <MapPin size={13} color="#BFDBFE" strokeWidth={2.2} />
-                      <Text style={styles.routeModalStatVal}>
-                        {journey.intermediateStops.length} stops
-                      </Text>
-                      <Text style={styles.routeModalStatLabel}>Stations</Text>
-                    </View>
-                    <View style={styles.routeModalStatDivider} />
-                    <View style={styles.routeModalStatBox}>
-                      <Zap size={13} color="#BFDBFE" strokeWidth={2.2} />
-                      <Text style={styles.routeModalStatVal}>15-20 min</Text>
-                      <Text style={styles.routeModalStatLabel}>Frequency</Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* 2. TRANSFER CALLOUT (IF APPLICABLE) */}
-                {journey.isTransfer && journey.transferHub && (
-                  <View style={styles.routeModalTransferNotice}>
-                    <View style={styles.routeModalTransferNoticeHeader}>
-                      <Info size={15} color="#18258F" strokeWidth={2.2} />
-                      <Text style={styles.routeModalTransferNoticeTitle}>
-                        Transfer Hub: {journey.transferHub}
-                      </Text>
-                    </View>
-                    <Text style={styles.routeModalTransferNoticeText}>
-                      Change at {journey.transferHub} to {journey.connectingTrip?.routeNumber || 'connecting feeder'}. Expected wait time: ~{journey.transferWaitMins ?? 5} min.
-                    </Text>
-                  </View>
-                )}
-
-                {/* 3. STOPS TIMELINE SECTION */}
-                <View style={styles.routeModalTimelineSection}>
-                  <View style={styles.routeModalSectionHeaderRow}>
-                    <Text style={styles.routeModalSectionTitle}>STOPS & SCHEDULE</Text>
-                    <Text style={styles.routeModalSectionCount}>
-                      {journey.intermediateStops.length} stations
-                    </Text>
-                  </View>
-
-                  <View style={styles.routeModalTimelineList}>
-                    {journey.intermediateStops.map((stopItem, index) => {
-                      const isFirst = index === 0;
-                      const isLast = index === journey.intermediateStops.length - 1;
-
-                      return (
-                        <View key={`${stopItem.name}_${index}`} style={styles.routeModalTimelineItem}>
-                          {/* TIMELINE INDICATOR COLUMN */}
-                          <View style={styles.routeModalTimelineIndicatorCol}>
-                            {!isLast && <View style={styles.routeModalTimelineLine} />}
-
-                            {isFirst ? (
-                              <View style={styles.routeModalOriginDot}>
-                                <View style={styles.routeModalOriginDotInner} />
-                              </View>
-                            ) : isLast ? (
-                              <View style={styles.routeModalDestDot}>
-                                <View style={styles.routeModalDestDotInner} />
-                              </View>
-                            ) : (
-                              <View style={styles.routeModalIntermediateDot} />
-                            )}
-                          </View>
-
-                          {/* STATION INFO */}
-                          <View style={[styles.routeModalTimelineInfoRow, isLast && { paddingBottom: 6 }]}>
-                            <View style={{ flex: 1, marginRight: 12 }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                <Text
-                                  style={[
-                                    styles.routeModalStationTitle,
-                                    (isFirst || isLast) && styles.routeModalStationTitleBold,
-                                  ]}
-                                  numberOfLines={1}
-                                >
-                                  {stopItem.name}
-                                </Text>
-
-                                {isFirst ? (
-                                  <View style={styles.routeModalBoardingTag}>
-                                    <Text style={styles.routeModalBoardingTagText}>Boarding</Text>
-                                  </View>
-                                ) : isLast ? (
-                                  <View style={styles.routeModalDropoffTag}>
-                                    <Text style={styles.routeModalDropoffTagText}>Drop-off</Text>
-                                  </View>
-                                ) : null}
-                              </View>
-
-                              <Text style={styles.routeModalStationCode}>
-                                {stopItem.code ? `Platform ${stopItem.code}` : 'BRTS Dedicated Shelter'}
-                              </Text>
-                            </View>
-
-                            {/* SCHEDULE TIME */}
-                            <Text
-                              style={[
-                                styles.routeModalTimeColText,
-                                (isFirst || isLast) && styles.routeModalTimeColTextBold,
-                              ]}
-                            >
-                              {stopItem.time}
-                            </Text>
-                          </View>
+                <View style={{ marginTop: space.lg }}>
+                  {journey.intermediateStops.map((st, i) => {
+                    const first = i === 0;
+                    const last = i === journey.intermediateStops.length - 1;
+                    const rc = routeColor(journey.trip.route);
+                    return (
+                      <View key={`${st.name}_${i}`} style={s.stopRow}>
+                        <View style={s.stopRail}>
+                          {!first ? <View style={[s.stopLineTop, { backgroundColor: rc }]} /> : null}
+                          {!last ? <View style={[s.stopLineBottom, { backgroundColor: rc }]} /> : null}
+                          <View style={[s.stopDot, { borderColor: rc }, (first || last) && { backgroundColor: rc }]} />
                         </View>
-                      );
-                    })}
-                  </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[s.stopName, (first || last) && s.stopNameStrong]} numberOfLines={1}>
+                            {st.name}
+                          </Text>
+                          {first || last ? <Text style={s.listMeta}>{first ? 'Board here' : 'Get off here'}</Text> : null}
+                        </View>
+                        <Text style={[s.stopTime, (first || last) && { color: color.text }]}>{st.time}</Text>
+                      </View>
+                    );
+                  })}
                 </View>
 
-                {/* 4. OFFICIAL SERVICE FOOTNOTE */}
-                <View style={styles.routeModalFootnoteBox}>
-                  <ShieldCheck size={14} color="#059669" strokeWidth={2.2} />
-                  <Text style={styles.routeModalFootnoteText}>
-                    Official Nava Raipur Tatpar BRTS service · Automatic RFID / GPS tracking
-                  </Text>
-                </View>
-
-                {/* 5. CLOSE ACTION BUTTON */}
-                <TouchableOpacity
-                  style={styles.routeModalDoneBtn}
-                  onPress={() => setRouteDetailsModalVisible(false)}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.routeModalDoneBtnText}>Done</Text>
-                </TouchableOpacity>
+                <Text style={[s.listMeta, { marginTop: space.lg }]}>
+                  Times come from the official Tatpar BRTS timetable. Buses can run a few minutes early or late.
+                </Text>
               </ScrollView>
             </View>
-          )}
+          ) : null}
         </View>
       </Modal>
 
-      {/* --- CHOOSE A DEPARTURE BOTTOM SHEET MODAL --- */}
-      <Modal
-        visible={departuresExpanded && !!journey}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setDeparturesExpanded(false)}
-      >
-        <View style={styles.departuresModalOverlay}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setDeparturesExpanded(false)}
-          />
-
-          {journey && (
-            <View
-              style={[
-                styles.departuresModalContainer,
-                { paddingBottom: Math.max(insets.bottom, 20) + 8 },
-              ]}
-            >
-              {/* TOP DRAG HANDLE */}
-              <View style={styles.departuresModalDragHandle} />
-
-              {/* MODAL HEADER */}
-              <View style={styles.departuresModalHeaderRow}>
-                <View style={{ flex: 1, marginRight: 12 }}>
-                  <Text style={styles.departuresModalTitle}>
-                    {planningMode === 'onboard' ? 'Select Bus Departure' : 'Choose a departure'}
-                  </Text>
-                  <Text style={styles.departuresModalRouteSubtitle} numberOfLines={1}>
-                    {journey.fromStop.shortName || journey.fromStop.name} → {journey.toStop.shortName || journey.toStop.name}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  onPress={() => setDeparturesExpanded(false)}
-                  style={styles.departuresModalCloseBtn}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Close departures sheet"
-                >
-                  <X size={18} color="#475569" strokeWidth={2.2} />
-                </TouchableOpacity>
-              </View>
-
-              {/* Reset to Auto-detect button if user has manually selected a trip */}
+      {/* ALL DEPARTURES */}
+      <Modal visible={departuresExpanded && !!journey} animationType="slide" transparent onRequestClose={() => setDeparturesExpanded(false)}>
+        <View style={s.overlayBottom}>
+          <Tap style={StyleSheet.absoluteFill} pressedStyle={null} onPress={() => setDeparturesExpanded(false)} accessibilityLabel="Close" />
+          {journey ? (
+            <View style={[s.sheet, { maxHeight: '80%', paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+              {renderSheetHeader(
+                planningMode === 'onboard' ? 'Which bus are you on?' : 'All departures',
+                `${journey.fromStop.shortName} → ${journey.toStop.shortName}`,
+                () => setDeparturesExpanded(false)
+              )}
               {selectedTripId ? (
-                <TouchableOpacity
-                  style={styles.departuresAutoDetectBtn}
+                <Button
+                  variant="ghost"
+                  label="Back to next bus"
+                  icon={<RotateCcw size={16} color={color.primary} strokeWidth={2.4} />}
                   onPress={() => {
                     setSelectedTripId(null);
                     setDeparturesExpanded(false);
                     triggerCardBounce();
                   }}
-                  activeOpacity={0.75}
-                >
-                  <RotateCcw size={13} color="#18258F" strokeWidth={2.4} />
-                  <Text style={styles.departuresAutoDetectText}>Reset to Auto-detect Live Bus</Text>
-                </TouchableOpacity>
+                  style={{ alignSelf: 'flex-start', marginLeft: space.sm }}
+                />
               ) : null}
-
-              <View style={styles.departuresModalDivider} />
-
-              {/* SINGLE COLUMN DEPARTURES LIST */}
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                style={styles.departuresModalScroll}
-                contentContainerStyle={styles.departuresModalListContent}
-              >
-                {allAvailableDepartures.map((dep, index) => {
-                  const isSelected = journey.trip.id === dep.tripId;
-
+              <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>
+                {allAvailableDepartures.map((dep, idx) => {
+                  const sel = journey.trip.id === dep.tripId;
+                  const status = sel
+                    ? 'Selected'
+                    : dep.isArrived
+                      ? 'Completed'
+                      : dep.isInTransit
+                        ? 'On the way'
+                        : dep.isDeparted
+                          ? 'Left'
+                          : `in ${dep.diffMins} min`;
                   return (
-                    <TouchableOpacity
+                    <Tap
                       key={`${dep.tripId}_${dep.departureTime}`}
-                      style={[
-                        styles.departureRowItem,
-                        isSelected && styles.departureRowItemSelected,
-                      ]}
+                      style={[s.depRow, idx < allAvailableDepartures.length - 1 && s.listRowDivider, sel && s.depRowSelected]}
                       onPress={() => {
                         setSelectedTripId(dep.tripId);
                         setDeparturesExpanded(false);
                         triggerCardBounce();
                       }}
-                      activeOpacity={0.7}
+                      accessibilityState={{ selected: sel }}
+                      accessibilityLabel={`${dep.departureTime}, ${status}`}
                     >
-                      {/* Left: Departure time only */}
-                      <Text
-                        style={[
-                          styles.departureRowTimeText,
-                          isSelected && styles.departureRowTimeTextSelected,
-                        ]}
-                      >
+                      <Text style={[s.depTime, (dep.isArrived || dep.isDeparted) && !sel && { color: color.textTertiary }]}>
                         {dep.departureTime}
                       </Text>
-
-                      {/* Right: Status badge / Selected badge */}
-                      <View style={styles.departureRowRight}>
-                        {isSelected ? (
-                          <View style={styles.departureSelectedBadge}>
-                            <Check size={11} color="#18258F" strokeWidth={3} />
-                            <Text style={styles.departureSelectedBadgeText}>
-                              Selected
-                            </Text>
-                          </View>
-                        ) : dep.isInTransit && !dep.isArrived ? (
-                          <View style={styles.departureLiveBadge}>
-                            <View style={styles.departureLiveDot} />
-                            <Text style={styles.departureLiveBadgeText}>Live</Text>
-                          </View>
-                        ) : dep.isArrived ? (
-                          <View style={styles.departureArrivedBadge}>
-                            <Text style={styles.departureArrivedBadgeText}>Arrived</Text>
-                          </View>
-                        ) : !dep.isDeparted ? (
-                          <Text style={styles.departureUpcomingText}>
-                            in {dep.diffMins}m
-                          </Text>
-                        ) : (
-                          <View style={styles.departureHollowDot} />
-                        )}
-                      </View>
-                    </TouchableOpacity>
+                      <RouteBadge route={dep.route} size="sm" tripId={dep.tripId} />
+                      <View style={{ flex: 1 }} />
+                      {sel ? <Check size={18} color={color.primary} strokeWidth={2.6} /> : null}
+                      <Text
+                        style={[
+                          s.depStatus,
+                          sel && { color: color.primary },
+                          dep.isInTransit && !dep.isArrived && !sel && { color: color.success },
+                        ]}
+                      >
+                        {status}
+                      </Text>
+                    </Tap>
                   );
                 })}
               </ScrollView>
             </View>
-          )}
+          ) : null}
         </View>
       </Modal>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F8F6F0',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F6F0',
-  },
-  contentContainer: {
-    paddingBottom: 110,
-  },
-  /* RED-BUS STYLE 2-SECTION TOP HEADER */
-  topTabBar: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1.5,
-    borderBottomColor: '#ECEEF2',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    overflow: 'hidden',
-    zIndex: 20,
-    elevation: 2,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-  },
-  topTabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 10,
-    backgroundColor: '#FFFFFF',
-  },
-  topTabContent: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: 7,
-  },
-  topTabIconBox: {
-    height: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  topTabLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    letterSpacing: 0.1,
-  },
-  topTabLabelActive: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  topTabLabelInactive: {
-    fontFamily: FONT.medium,
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  topTabIndicator: {
-    width: '88%',
-    height: 3,
-    backgroundColor: 'transparent',
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-  },
-  topTabIndicatorActive: {
-    backgroundColor: '#18258F', // Signature Royal Blue underline bar
-  },
+const s = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: color.bg },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl + space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: color.border },
 
-  /* HERO BANNER (INITIAL UNSEARCHED STATE) */
-  heroBannerContainer: {
-    width: '100%',
-    aspectRatio: 1671 / 941,
-    backgroundColor: '#E2E8F0',
-    overflow: 'hidden',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(24, 37, 143, 0.08)',
-  },
-  heroBannerImage: {
-    width: '100%',
-    height: '100%',
-  },
-
-  /* PAGE HEADING */
-  pageHeaderTitleRow: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  infoIconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#EEF0F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-    cursor: 'pointer' as any,
-  },
-  headerSwitchBusBtn: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  headerSwitchBusText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  pageMainHeading: {
-    fontFamily: FONT.bold,
-    fontSize: 26, // Page title: 26 px / 700
-    lineHeight: 32, // Line-height around 32 px
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.4,
-    marginBottom: 2,
-  },
-  pageSubHeading: {
-    fontFamily: FONT.medium,
-    fontSize: 13.5, // Secondary/supporting: 13–14 px / 500
-    lineHeight: 19, // Line-height around 18–20 px
-    fontWeight: '500',
-    color: '#6B7280',
-  },
-
-  /* HEADER & INPUT CARD */
-  headerCard: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginTop: 14,
-    borderRadius: 22,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    elevation: 3,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-  },
-  journeyTrackWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  journeyTrackCol: {
-    width: 20,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 20,
-    alignSelf: 'stretch',
-  },
-  journeyDotOrigin: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 2,
-    borderColor: '#10B981',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  journeyDotInnerOrigin: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#059669',
-  },
-  journeyTrackLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: '#CBD5E1',
-    marginVertical: 6,
-    borderRadius: 1,
-  },
-  journeyDotDest: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 2,
-    borderColor: '#EF4444',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  journeyDotInnerDest: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#DC2626',
-  },
-  journeyInputsCol: {
-    flex: 1,
-    marginLeft: 12,
-    paddingRight: 28,
-    gap: 12,
-  },
-  stationInputField: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 60,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  stationInputFieldFilled: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#CBD5E1',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  stationInputContent: {
-    flex: 1,
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  inputLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    color: '#64748B',
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
-  stationText: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-  placeholderText: {
-    fontFamily: FONT.medium,
-    fontSize: 14,
-    color: '#94A3B8',
-    fontWeight: '500',
-  },
-  fieldActionIcon: {
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, marginTop: space.xs },
+  brandMark: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: '#F1F5F9',
+    borderRadius: 8,
+    backgroundColor: color.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fieldClearBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  floatingSwapBtn: {
-    position: 'absolute',
-    right: 0,
-    top: '50%',
-    marginTop: -19,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#DDE2F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    zIndex: 10,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  chipsScroll: {
-    marginTop: 14,
-    marginHorizontal: -4,
-  },
-  chipsContent: {
-    paddingRight: 12,
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: '#F1F3FA',
-    borderWidth: 1,
-    borderColor: '#DDE2F0',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  chipText: {
-    fontSize: 12,
-    color: '#334155',
-    fontWeight: '600',
-  },
-  modeToggleRow: {
-    flexDirection: 'row',
-    backgroundColor: '#F8F9FC',
-    borderRadius: 12,
-    padding: 3,
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  modeToggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    borderRadius: 10,
-    gap: 6,
-  },
-  modeToggleBtnActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  modeToggleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#6B7280',
-  },
-  modeToggleTextActive: {
-    color: '#18258F',
-    fontWeight: '700',
-  },
-
-  /* NOTIFICATION CONFIRMATION BANNER */
-  bannerContainer: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 14,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  bannerText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#065F46',
-    fontWeight: '600',
-    lineHeight: 16,
-  },
-
-  /* STATE 1: UNSELECTED PROMPT */
-  unselectedSection: {
-    marginTop: 20,
-    paddingHorizontal: 16,
-  },
-  /* RECENT SEARCHES - PREMIUM TRANSIT CARDS */
-  recentSearchesSection: {
-    marginTop: 14,
-    marginBottom: 8,
-  },
-  recentSectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-    paddingHorizontal: 2,
-  },
-  recentHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  recentIconSmallBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recentSectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-  recentCountBadge: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  recentCountText: {
-    fontFamily: FONT.bold,
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  recentClearBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: 'rgba(100, 116, 139, 0.06)',
-  },
-  recentClearText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  recentCardsList: {
-    gap: 8,
-  },
-  recentTripCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 11,
-    paddingHorizontal: 13,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1.5,
-    ...(Platform.OS === 'web'
-      ? ({
-          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)',
-          cursor: 'pointer',
-        } as any)
-      : {}),
-  },
-  recentIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 11,
-  },
-  recentInfoCol: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-  },
-  recentStationsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  recentStationFrom: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.1,
-    maxWidth: '44%',
-  },
-  recentStationTo: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#18258F',
-    letterSpacing: -0.1,
-    maxWidth: '44%',
-  },
-  recentMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2.5,
-  },
-  recentMetaText: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  recentMetaDot: {
-    fontSize: 11,
-    color: '#CBD5E1',
-    marginHorizontal: 5,
-  },
-  recentRightCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginLeft: 8,
-  },
-  recentFareBadge: {
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 7.5,
-    paddingVertical: 3.5,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  recentFareBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  recentArrowCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  /* POPULAR ROUTES (SMART TIME-AWARE & LIVE TIMINGS) */
-  popularSectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-    paddingHorizontal: 2,
-  },
-  popularSectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 17.5,
-    lineHeight: 23,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-  popularSectionSubtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  popularViewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 4,
-  },
-  popularViewAllText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#18258F',
-    marginRight: 2,
-  },
-  popularCardsList: {
-    gap: 10,
-    marginBottom: 18,
-  },
-  popularCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  popularIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#EEF2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  popularInfoCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  popularTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  popularStationText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    lineHeight: 19,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.1,
-  },
-  popularLiveMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 3,
-    flexWrap: 'wrap',
-  },
-  popularLiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-    marginRight: 5,
-  },
-  popularNextBusText: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: '#059669',
-    fontWeight: '500',
-  },
-  popularNextBusBold: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: '#047857',
-  },
-  popularDotSeparator: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginHorizontal: 4,
-  },
-  popularDurationText: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: '#64748B',
-  },
-  popularEndedText: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: '#94A3B8',
-  },
-  popularMetaText: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    color: '#6B7280',
-    marginTop: 3,
-  },
-  popularRightCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginLeft: 8,
-  },
-  popularFareBadge: {
-    backgroundColor: '#EFF3FF',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.1)',
-  },
-  popularFareBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#18258F',
-    fontVariant: ['tabular-nums'],
-  },
-  categoryChipsWrapper: {
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ECEEF2',
-  },
-  categoryChipsScroll: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  categoryChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6.5,
-    borderRadius: 18,
-    backgroundColor: '#F1F3FA',
-  },
-  categoryChipActive: {
-    backgroundColor: '#18258F',
-  },
-  categoryChipText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#4B5563',
-  },
-  categoryChipTextActive: {
-    fontFamily: FONT.bold,
-    color: '#FFFFFF',
-  },
-  emptyStateSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 38,
-    marginBottom: 60,
-  },
-  emptyStateWithRecents: {
-    marginTop: 20,
-    marginBottom: 36,
-  },
-  emptyIllustrationWrapper: {
-    width: 160,
-    height: 68,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-    opacity: 0.95,
-  },
-  emptyStateTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    textAlign: 'center',
-    marginBottom: 5,
-    letterSpacing: -0.2,
-  },
-  emptyStateSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 13.5,
-    fontWeight: '400',
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 290,
-  },
-
-  /* STATE 2: SIGNATURE DEEP NAVY HERO CARD */
-  activeSection: {
-    marginTop: 14,
-    paddingHorizontal: 16,
-  },
-  /* --- REDESIGNED BUS HERO CARD (MATCHING USER UPLOADED DESIGN) --- */
-  modernBusCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    paddingHorizontal: 15,
-    paddingVertical: 16,
-    borderWidth: 1.5,
-    borderColor: '#EDF2F7',
-    marginBottom: 14,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 3,
+  brandText: { ...type.bodyStrong, color: color.textOnPrimary },
+  pageTitle: { ...type.title, color: color.text, marginTop: space.sm, marginBottom: space.lg },
+  bannerTitle: { ...type.display, fontSize: 34, lineHeight: 40, color: color.textOnPrimary, marginTop: space.xs },
+  bleed: { marginHorizontal: -space.lg },
+  quickRow: { flexDirection: 'row', gap: space.md, marginBottom: space.sm },
+  quick: { height: 132, borderRadius: radius.md, padding: space.md, overflow: 'hidden' },
+  quickTitle: { ...type.bodyStrong },
+  quickBody: { ...type.caption, opacity: 0.8 },
+  quickArt: { position: 'absolute', right: -10, bottom: -8, width: 78, height: 78 },
+  emptyArt: { width: 120, height: 120, alignSelf: 'center', marginTop: space.lg },
+  banner: {
+    height: 390,
+    paddingHorizontal: space.lg,
     overflow: 'hidden',
-    ...(Platform.OS === 'web'
-      ? ({
-          boxShadow: '0 10px 28px rgba(24, 37, 143, 0.07), 0 2px 8px rgba(0, 0, 0, 0.04)',
-        } as any)
-      : {}),
-  },
-  busCardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  busCardLeftCol: {
-    flex: 1,
-    minWidth: 0,
-    paddingRight: 6,
-  },
-  nextBusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 20,
-    gap: 6,
-    alignSelf: 'flex-start',
-  },
-  nextBusBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2563EB',
-    letterSpacing: 0.9,
-  },
-  busCardTimeText: {
-    fontFamily: FONT.extraBold,
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#0B132B',
-    letterSpacing: -0.6,
-    marginTop: 6,
-    marginBottom: 1,
-    fontVariant: ['tabular-nums'],
-  },
-  busCardRouteCodesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  busCardRouteCodes: {
-    fontFamily: FONT.extraBold,
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#0B132B',
-    letterSpacing: -0.3,
-  },
-  busCardArrow: {
-    color: '#64748B',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  busCardStationNames: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 3,
-  },
-  busCardRightIllustration: {
-    width: 130,
-    height: 80,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    position: 'relative',
-    marginTop: 6,
-  },
-  busCardCitySkylineBg: {
-    position: 'absolute',
-    bottom: 10,
-    right: -12,
-    zIndex: 0,
-  },
-  busCard3DImage: {
-    width: 125,
-    height: 76,
-    zIndex: 1,
-  },
-  busCardDivider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 14,
-  },
-  busCardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  busCardBottomMetaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-    minWidth: 0,
-  },
-  busCardMetaTextCol: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-  },
-  busCardIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  busCardMetaTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0B132B',
-    letterSpacing: -0.2,
-  },
-  busCardMetaSubtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 10,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 1,
-  },
-  busCardVerticalDivider: {
-    width: 1,
-    height: 22,
-    backgroundColor: '#EDF2F7',
-    marginHorizontal: 2,
-    flexShrink: 0,
-  },
-  busCardCountdownPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 14,
-    gap: 6,
-    flexShrink: 0,
-  },
-  busCardCountdownTextCol: {
-    alignItems: 'flex-start',
-  },
-  busCardCountdownPreLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 7.5,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.5,
-  },
-  busCardCountdownValue: {
-    fontFamily: FONT.extraBold,
-    fontSize: 12.5,
-    fontWeight: '800',
-    color: '#0B132B',
-    marginTop: 1,
-    fontVariant: ['tabular-nums'],
-  },
-  busCardChevronBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#DBEAFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-
-  /* USER PREFERRED HERO CARD STYLES */
-  heroLiveBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    alignSelf: 'flex-start',
-    marginBottom: 2,
-  },
-  heroLiveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-  },
-  heroLiveBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#10B981',
-    letterSpacing: 0.8,
-  },
-  heroRouteMetaText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#334155',
-    marginTop: 6,
-  },
-  heroDividerLine: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 12,
-  },
-  heroDepartsInRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  heroDepartsInLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  heroDepartsInValue: {
-    fontFamily: FONT.bold,
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  /* NEXT DEPARTURES MINIMAL TEXT ROW */
-  cleanNextDeparturesCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 12,
-    borderWidth: 1.2,
-    borderColor: '#F1F5F9',
-  },
-  cleanNextDeparturesHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  cleanNextDeparturesTitle: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  cleanViewFullTimetableLink: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  cleanNextDeparturesTimesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  cleanNextDepBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: 4,
-  },
-  cleanNextDepTimeText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  cleanNextDepTimeTextSelected: {
-    color: '#18258F',
-  },
-  cleanNextDepDot: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#94A3B8',
-  },
-  /* CHOOSE A DEPARTURE BOTTOM SHEET MODAL */
-  departuresModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(16, 24, 40, 0.35)',
-    justifyContent: 'flex-end',
-  },
-  departuresModalContainer: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    maxHeight: '80%',
-  },
-  departuresModalDragHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#EAECF0',
-    alignSelf: 'center',
-    marginBottom: 14,
-  },
-  departuresModalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  departuresModalTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#101828',
-    letterSpacing: -0.2,
-  },
-  departuresModalRouteSubtitle: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: '#344054',
-    marginTop: 3,
-  },
-  departuresModalCountSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    fontWeight: '400',
-    color: '#667085',
-    marginTop: 2,
-  },
-  departuresModalCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F2F4F7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  departuresModalDivider: {
-    height: 1,
-    backgroundColor: '#EAECF0',
-    marginTop: 14,
-    marginBottom: 4,
-  },
-  departuresModalScroll: {
-    maxHeight: 420,
-  },
-  departuresModalListContent: {
-    paddingVertical: 4,
-  },
-  departureRowItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 50,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    borderRadius: 12,
-  },
-  departureRowItemSelected: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1.5,
-    borderColor: '#18258F',
-    borderBottomColor: '#18258F',
-    marginVertical: 4,
-  },
-  departureRowLeft: {
-    flexDirection: 'column',
-    justifyContent: 'center',
-  },
-  departureRowRouteWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  departureRowRouteText: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#101828',
-  },
-  departureRowRouteTextSelected: {
-    color: '#2438B8',
-  },
-  departureRowServiceText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#667085',
-    marginTop: 2,
-  },
-  departureRowServiceTextSelected: {
-    color: '#4338CA',
-  },
-  departureRowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  departureRowTimeText: {
-    fontFamily: FONT.bold,
-    fontSize: 15.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  departureRowTimeTextSelected: {
-    fontFamily: FONT.bold,
-    fontWeight: '800',
-    color: '#18258F',
-    fontSize: 16,
-  },
-  departureSelectedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E0E7FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    gap: 5,
-  },
-  departureSelectedDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#2438B8',
-  },
-  departureSelectedBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2438B8',
-  },
-  departureHollowDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-  },
-  departuresAutoDetectBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: '#EEF2FF',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    marginTop: 10,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-  },
-  departuresAutoDetectText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  departureRowTimeSpan: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    color: '#475569',
-    marginLeft: 8,
-  },
-  departureRowTimeSpanSelected: {
-    color: '#18258F',
-    fontWeight: '600',
-  },
-  departureLiveBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  departureLiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-  },
-  departureLiveBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  departureArrivedBadge: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  departureArrivedBadgeText: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    color: '#64748B',
-  },
-  departureUpcomingText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#2563EB',
-  },
-
-  /* ROUTE STATUS COMPONENT (PRO UI/UX REDESIGN: PROMINENT TRAVEL TIME & SCHEDULE HERO) */
-  cleanRouteStatusCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 18,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  cleanRouteStatusTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  cleanRouteStatusLabel: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  cleanRouteStatusLiveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  cleanStatusGreenDot: {
-    width: 6.5,
-    height: 6.5,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-  },
-  cleanRouteStatusLiveText: {
-    fontFamily: FONT.bold,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  cleanRouteStatusStations: {
-    fontFamily: FONT.bold,
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 10,
-    letterSpacing: -0.2,
-  },
-  cleanRouteStatusHighlightBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#EDF2F7',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  cleanTravelTimeCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  cleanTravelTimeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  cleanTravelTimeValue: {
-    fontFamily: FONT.bold,
-    fontSize: 17.5,
-    fontWeight: '800',
-    color: '#18258F',
-    letterSpacing: -0.4,
-  },
-  cleanTravelTimeSubtext: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  cleanRouteStatusDividerVertical: {
-    width: 1,
-    height: 38,
-    backgroundColor: '#E2E8F0',
-    marginHorizontal: 10,
-  },
-  cleanRouteWindowCol: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  cleanRouteWindowTimes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 3,
-  },
-  cleanRouteWindowTimeBold: {
-    fontFamily: FONT.bold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  cleanRouteStatusViewBtn: {
-    paddingVertical: 1,
-  },
-  cleanRouteStatusViewText: {
-    fontFamily: FONT.bold,
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  /* SMART TRIP GUARD & STOP ALARM */
-  smartGuardCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  smartGuardCardActive: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#C7D2FE',
-    borderWidth: 1.5,
-  },
-  smartGuardIconBox: {
+    backgroundColor: color.primaryDeep,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  bannerArt: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, width: '100%' },
+  bannerFade: { top: 90, bottom: 245 },
+  bannerSub: { ...type.caption, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  bannerIcon: { backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 0 },
+  searchLift: { marginTop: -48 },
+  // popular route cards
+  popRow: { paddingHorizontal: space.lg, gap: space.md },
+  popCard: {
+    width: 188,
+    backgroundColor: color.surface,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
+    overflow: 'hidden',
+    ...shadow,
+  },
+  popArt: { height: 100, padding: space.md, overflow: 'hidden', justifyContent: 'space-between' },
+  popArtTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  popGhost: { position: 'absolute', right: -22, bottom: -26 },
+  popIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: color.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    ...shadow,
   },
-  smartGuardIconBoxActive: {
-    backgroundColor: '#DCFCE7',
-  },
-  smartGuardTextBox: {
-    flex: 1,
-    marginRight: 10,
-  },
-  smartGuardTitle: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  armedBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 4,
-    borderWidth: 0.8,
-    borderColor: '#86EFAC',
-  },
-  armedBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#15803D',
-    letterSpacing: 0.4,
-  },
-  smartGuardSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    fontWeight: '400',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  smartGuardBtn: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 12,
-    height: 35,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  smartGuardBtnActive: {
-    backgroundColor: '#DCFCE7',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  smartGuardBtnText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  smartGuardBtnTextActive: {
-    fontFamily: FONT.bold,
-    fontWeight: '800',
-    color: '#15803D',
-  },
-
-  /* COMPACT DEPARTURE & DROP-OFF REMINDER (FALLBACK) */
-  compactReminderCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+  popPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E4E7EC',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  compactReminderIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  compactReminderTextBox: {
-    flex: 1,
-    marginRight: 12,
-  },
-  compactReminderTitle: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  compactReminderSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    fontWeight: '400',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  compactReminderBtn: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 14,
-    height: 36,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  compactReminderBtnActive: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-  },
-  compactReminderBtnText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  compactReminderBtnTextActive: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  /* VIEW TIMETABLE FOOTER CTA */
-  cleanTimetableFooterCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 14,
-  },
-  cleanTimetableFooterLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cleanTimetableFooterText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  homeDownBannerWrap: {
-    width: '100%',
-    marginBottom: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  homeDownBannerImage: {
-    width: '100%',
-    aspectRatio: 2055 / 507,
-  },
-
-  royalBlueHeroCard: {
-    backgroundColor: '#18258F', // Signature Deep Navy Background
-    borderRadius: 18,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    position: 'relative',
-    overflow: 'hidden',
-    marginBottom: 20,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  heroInfoContent: {
-    zIndex: 2,
-    maxWidth: '56%',
-  },
-  /* --- REDESIGNED "NO BUSES LEFT TODAY" CARD (MATCHING UPLOADED IMAGE 1) --- */
-  noServiceCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#EFF2F7',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 14,
-    elevation: 2,
-    marginBottom: 14,
-    overflow: 'hidden',
-  },
-  noServiceTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  noServiceLeftCol: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  noServiceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#FEECEC',
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 14,
-    marginBottom: 10,
-  },
-  noServiceBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#EF4444',
-    marginLeft: 5,
-  },
-  noServiceTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 25,
-    lineHeight: 31,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.5,
-  },
-  noServiceSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    lineHeight: 18.5,
-    color: '#4B5563',
-    marginTop: 6,
-  },
-  noServiceIllustrationWrap: {
-    width: 140,
-    height: 82,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    flexShrink: 0,
-    marginTop: 6,
-  },
-  noServiceRouteBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 16,
-    paddingVertical: 13,
-    paddingHorizontal: 15,
-    marginTop: 16,
-    marginBottom: 12,
-  },
-  noServiceRouteCol: {
-    flex: 1.2,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  routePinTrack: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 16,
-    marginRight: 10,
-  },
-  routePinDashLine: {
-    width: 1.5,
-    height: 10,
-    backgroundColor: '#CBD5E1',
-    marginVertical: 2,
-  },
-  routePinDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 2,
-    borderColor: '#EF4444',
-    backgroundColor: '#FFFFFF',
-  },
-  routePinTextCol: {
-    flex: 1,
-  },
-  routeMicroLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#6B7280',
-    letterSpacing: 0.5,
-  },
-  routeCodeText: {
-    fontFamily: FONT.bold,
-    fontSize: 15.5,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginTop: 1,
-  },
-  routeStationNameText: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  noServiceDivider: {
-    width: 1,
-    height: 38,
-    backgroundColor: '#E5E7EB',
-    marginHorizontal: 12,
-  },
-  noServiceBusCol: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  noServiceBusIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#EFF4FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  noServiceBusTextCol: {
-    flex: 1,
-  },
-  busRouteNumText: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  busRouteStatusText: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    color: '#6B7280',
-    marginTop: 2,
-  },
-  noServiceNextBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFF6FF',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  noServiceCalendarIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: '#DBEAFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  noServiceNextTextCol: {
-    flex: 1,
-  },
-  nextServiceMicroLabel: {
-    fontFamily: FONT.bold,
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#4B5563',
-    letterSpacing: 0.5,
-  },
-  nextServiceTimeText: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#18258F',
-    marginTop: 1,
-  },
-  nextServiceSubText: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#4B5563',
-    marginTop: 2,
-  },
-  heroPreLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.8)',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 2,
-  },
-  heroTimeText: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: '#FFFFFF', // ① Dominant White Time
-    letterSpacing: -0.8,
-    marginBottom: 6,
-  },
-  heroRouteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  heroRouteCodes: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#FFFFFF', // ② Corridor Codes
-    letterSpacing: -0.3,
-  },
-  heroArrowText: {
-    color: '#E0E7FF',
-    fontWeight: '700',
-    fontSize: 18,
-    marginHorizontal: 4,
-  },
-  heroStationNames: {
-    fontSize: 11.5,
-    color: '#E0E7FF',
-    opacity: 0.85,
-    marginTop: 2,
-    marginBottom: 0,
-  },
-  heroIllustrationWrapper: {
-    position: 'absolute',
-    top: 14,
-    right: 12,
-    zIndex: 1,
-    opacity: 0.95,
-  },
-  heroBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 16,
-    paddingTop: 4,
-    zIndex: 2,
-  },
-  heroMetaTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
-  },
-  heroMetaSubtitle: {
-    fontSize: 11,
-    color: '#C7D2FE', // Light blue subtitle
-    marginTop: 1,
-  },
-  heroMetaDeparts: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#E0E7FF',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginTop: 1,
-  },
-  heroOnboardProgress: {
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.15)',
-    zIndex: 2,
-  },
-  heroOnboardText: {
-    fontSize: 10.5,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  heroOnboardRemaining: {
-    fontSize: 10.5,
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  countdownHighlightText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#F26B52',
-    letterSpacing: 0.3,
-  },
-
-  /* METRICS DUAL-CARD GRID (REMAINING & FARE) */
-  metricsGridRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 18,
-    width: '100%',
-  },
-  metricCard: {
-    flex: 1,
-    height: 104,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: '#E4E7EC',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-    justifyContent: 'space-between',
-  },
-  metricCardRemaining: {
-    backgroundColor: '#18258F',
-    borderColor: '#18258F',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  metricCardLabelRemaining: {
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  metricCardValueRemaining: {
-    color: '#FFFFFF',
-  },
-  metricUnitTextRemaining: {
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  metricCardSubRemaining: {
-    color: 'rgba(255, 255, 255, 0.70)',
-  },
-  metricCardFare: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E4E7EC',
-  },
-  metricCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  metricLabelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  metricCardLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: '#64748B', // Clean neutral slate label
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-  },
-  metricBadgeRemaining: {
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 5,
-  },
-  metricBadgeTextRemaining: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#475569',
-    letterSpacing: 0.5,
-  },
-  metricBadgeFare: {
-    backgroundColor: '#FDF8E7', // Tiny warm-amber micro tag (#F4E6B8 accent)
-    borderWidth: 1,
-    borderColor: '#F4E6B8',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 5,
-  },
-  metricBadgeTextFare: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#92400E',
-    letterSpacing: 0.5,
-  },
-  metricCardValue: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.4,
-    marginBottom: 2,
-  },
-  metricUnitText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  metricCardSub: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 2,
-  },
-
-  /* NOTIFICATION ACTION CARD (Coral reserved for Alerts/Reminders) */
-  notificationActionCard: {
-    height: 68, // User spec: Target height: 64–72 px!
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 16, // User spec: Padding: 16 px!
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16, // User spec: Reminder to Corridor = 16 px!
-    borderWidth: 1.2,
-    borderColor: 'rgba(23, 38, 143, 0.08)',
-    shadowColor: '#17268F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  notificationIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#FFF1EE', // Soft coral container for reminder/action
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  notificationTextBox: {
-    flex: 1,
-    marginRight: 8,
-  },
-  notificationTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  notificationSubtitle: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  notificationSetBtn: {
-    backgroundColor: '#FFF1EE',
-    paddingHorizontal: 14,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#FDC5BA',
-  },
-  notificationSetBtnActive: {
-    backgroundColor: '#F26B52',
-    borderColor: '#F26B52',
-  },
-  notificationSetBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#F26B52',
-  },
-  notificationSetBtnTextActive: {
-    color: '#FFFFFF',
-  },
-
-  /* CORRIDOR CARD */
-  corridorCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.08)',
-    shadowColor: '#000',
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  corridorTextBox: {
-    flex: 1,
-  },
-  corridorTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#10131A',
-  },
-  corridorSubtitle: {
-    fontSize: 11,
-    color: '#6B7280',
-    marginTop: 1,
-  },
-
-  /* ROUTE TIMELINE (SIGNATURE CREAM MICRO-ACCENT PRESERVED) */
-  stopsTimelineContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    marginBottom: 96, // Clear 64px floating bottom nav + margin!
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.06)',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  timelineHeaderRow: {
-    marginBottom: 14,
-  },
-  scheduledRoutePill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F5EAD8', // Signature Cream Micro-accent
-    paddingHorizontal: 8,
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
     paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 6,
   },
-  scheduledRoutePillText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#18258F',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  timelineTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-
-  /* TIMELINE SUMMARY STRIP */
-  timelineSummaryBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F8F6F0',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.06)',
-  },
-  timelineSummaryItem: {
-    flex: 1,
-  },
-  timelineSummaryValue: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.3,
-  },
-  timelineSummarySub: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#6B7280',
-    marginTop: 1,
-  },
-  timelineSummaryMid: {
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-  timelineSummaryDuration: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-
-  /* TIMELINE LIST & ROWS */
-  timelineListContainer: {
-    position: 'relative',
-    paddingVertical: 2,
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    minHeight: 46,
-    position: 'relative',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    marginVertical: 1,
-  },
-  timelineRowCurrent: {
-    backgroundColor: '#EEF2FF', // Soft ice-navy highlight for approaching stop
-  },
-  timelineDotCol: {
-    width: 24,
-    alignItems: 'center',
-    position: 'relative',
-    alignSelf: 'stretch',
-    marginRight: 12,
-  },
-  timelineVerticalLine: {
-    position: 'absolute',
-    top: 14,
-    bottom: -14,
-    width: 2,
-    backgroundColor: '#E2E8F0',
-    left: 11,
-    zIndex: 1,
-  },
-  timelineVerticalLinePassed: {
-    backgroundColor: '#10B981',
-  },
-  timelineDot: {
-    zIndex: 2,
-  },
-  timelineDotOrigin: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 3,
-  },
-  timelineDotDest: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#F26B52',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 3,
-  },
-  timelineDotInnerWhite: {
-    width: 4.5,
-    height: 4.5,
-    borderRadius: 2.25,
-    backgroundColor: '#FFFFFF',
-  },
-  timelineDotIntermediate: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#9CA3AF',
-    borderWidth: 2,
-    marginTop: 5,
-  },
-  timelineDotPassed: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-    zIndex: 2,
-  },
-  timelineCurrentMarkerBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 0,
-    zIndex: 3,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  timelineInfoRow: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    minHeight: 22,
-  },
-  timelineStationName: {
-    fontSize: 13.5,
-    letterSpacing: -0.1,
-  },
-  timelineStationBold: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  timelineStationMuted: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: '#1E293B',
-  },
-  timelineStationPassed: {
-    color: '#94A3B8',
-  },
-  timelineShelterSub: {
-    fontSize: 11.5,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  originTagBadge: {
-    backgroundColor: '#E0E7FF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  originTagBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  destTagBadge: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  destTagBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#F26B52',
-  },
-  legHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-    backgroundColor: '#F8FAFC',
-    padding: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  legHeaderBadge: {
-    backgroundColor: '#18258F',
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  legHeaderBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.4,
-  },
-  legHeaderText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  timelineDotTransfer: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 3,
-    borderWidth: 2,
-    borderColor: '#93C5FD',
-  },
-  timelineDotBoarding2: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#059669',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 3,
-  },
-  transferTagBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  transferTagBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#18258F',
-  },
-  timelineInterchangeBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 12,
-    marginVertical: 10,
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    borderStyle: 'dashed',
-    gap: 10,
-  },
-  timelineInterchangeIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#EFF6FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timelineInterchangeTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  timelineInterchangeSub: {
-    fontSize: 11.5,
-    color: '#475569',
-    marginTop: 2,
-    fontWeight: '500',
-  },
-  timelineInterchangeDepBadge: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  timelineInterchangeDepText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  timelineTimeText: {
-    fontSize: 13,
-  },
-  timelineTimeBold: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  timelineTimeMuted: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  timelineTimePassed: {
-    color: '#94A3B8',
-  },
-  timelineFooterNotice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#F8F6F0',
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 12,
-  },
-  timelineFooterNoticeText: {
-    flex: 1,
-    fontSize: 11,
-    color: '#6B7280',
-    lineHeight: 15,
-  },
-
-  /* ========================================================================= */
-  /*               I'M ONBOARD DEDICATED STYLES (WATCH YOUR RIDE)              */
-  /* ========================================================================= */
-  onboardContainer: {
-    paddingHorizontal: 20,
-    marginTop: 18,
-  },
-  onboardRouteStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    height: 66, // Target: 64–72 px
-    paddingHorizontal: 16, // 16 px horizontal
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 16, // Route context ➔ HERO = 16 px!
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-    ...(Platform.OS === 'web'
-      ? ({
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-        } as any)
-      : {}),
-  },
-  onboardRouteInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 12,
-  },
-  liveGreenDotPulse: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-    marginRight: 8,
-  },
-  onboardRouteText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  onboardChangeRouteBtn: {
-    backgroundColor: '#F1F3FA',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#DDE2F0',
-  },
-  onboardChangeRouteText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  onboardHeroCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    position: 'relative',
+  popDot: { width: 8, height: 8, borderRadius: 4 },
+  popPillText: { ...type.captionStrong, color: color.text },
+  popTag: { ...type.captionStrong },
+  popBody: { padding: space.md, gap: 2, minHeight: 76 },
+  popTitle: { ...type.bodyMedium, color: color.text },
+  explore: {
+    marginTop: space.xxl,
+    borderRadius: radius.md,
     overflow: 'hidden',
-    marginBottom: 18,
-    borderWidth: 1.5,
-    borderColor: '#EDF2F7',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 3,
-    ...(Platform.OS === 'web'
-      ? ({
-          boxShadow: '0 8px 24px rgba(24, 37, 143, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03)',
-        } as any)
-      : {}),
+    padding: space.lg,
+    minHeight: 150,
+    justifyContent: 'center',
+    backgroundColor: color.primaryDeep,
   },
-  onboardHeroTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  onboardLiveBadge: {
+  exploreTitle: { ...type.heading, color: color.textOnPrimary },
+  exploreBody: { ...type.caption, color: 'rgba(255,255,255,0.85)', marginTop: space.xs },
+  exploreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 6,
-  },
-  liveGreenDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-    marginRight: 6,
-  },
-  liveGreenDotSmall: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#065F46',
-    marginRight: 5,
-  },
-  onboardLiveBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#059669',
-    letterSpacing: 0.8,
-  },
-  onboardIllustrationWrapper: {
-    position: 'absolute',
-    top: 28,
-    right: 12,
-    zIndex: 1,
-    width: 125,
-    height: 76,
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-  },
-  onboardCitySkylineBg: {
-    position: 'absolute',
-    bottom: 10,
-    right: -12,
-    zIndex: 0,
-  },
-  onboardBus3DImage: {
-    width: 120,
-    height: 74,
-    zIndex: 1,
-  },
-  onboardHeroNextStopLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginTop: 10,
-    marginBottom: 2,
-    maxWidth: '60%',
-  },
-  onboardHeroNextStopTitle: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '800',
-    color: '#0B132B',
-    letterSpacing: -0.4,
-    marginBottom: 6,
-    maxWidth: '60%',
-  },
-  onboardHeroEtaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  onboardHeroEtaBadge: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 6,
+    gap: space.xs,
     alignSelf: 'flex-start',
+    marginTop: space.md,
+    backgroundColor: color.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    minHeight: 36,
   },
-  onboardHeroEtaText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#059669',
-    letterSpacing: 0.2,
-  },
-  onboardHeroDivider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 14,
-  },
-  onboardHeroRouteMeta: {
-    marginTop: 0,
-  },
-  onboardHeroTowardsText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0B132B',
-    marginBottom: 4,
-  },
-  onboardHeroServiceBadge: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#64748B',
-    marginBottom: 12,
-  },
-  onboardHeroProgressContainer: {
-    marginTop: 0,
-  },
-  onboardHeroStopsRemainingText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#475569',
-    marginBottom: 6,
-  },
-  onboardHeroProgressBarTrack: {
-    height: 5,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 3,
+  exploreBtnText: { ...type.captionStrong, color: color.primaryDeep },
+  // later-bus tiles
+  tileRow: { flexDirection: 'row', gap: space.md },
+  tile: { flexGrow: 1, flexBasis: 0, maxWidth: '32%' },
+  tileInner: {
+    backgroundColor: color.surface,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
+    padding: space.md,
+    gap: space.xs,
     overflow: 'hidden',
-  },
-  onboardHeroProgressBarFill: {
-    height: '100%',
-    backgroundColor: '#18258F',
-    borderRadius: 3,
-  },
-
-  /* MINIMAL QUICK TIME PILLS */
-  quickTimePillsContainer: {
-    marginBottom: 18,
-  },
-  quickTimeHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-    paddingHorizontal: 4,
-  },
-  quickTimeHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  quickTimeHeaderTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.1,
-  },
-  quickTimeHeaderSub: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    color: '#94A3B8',
-    fontWeight: '500',
-  },
-  quickTimeResetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#D1FAE5',
-  },
-  quickTimeResetLink: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11,
-    color: '#059669',
-    fontWeight: '600',
-  },
-  quickTimePillsScroll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 2,
-    gap: 10,
-  },
-  quickTimePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  quickTimePillSelected: {
-    backgroundColor: '#18258F',
-    borderColor: '#18258F',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 3,
-  },
-  quickTimeLiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-    marginRight: 5,
-  },
-  quickTimePillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  quickTimePillTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  quickTimeResetPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  quickTimeResetText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  quickTimeMorePill: {
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: 'rgba(24, 37, 143, 0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.12)',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  quickTimeMoreText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  /* ONBOARD MINIMAL SET ALARM STRIP (SIGNATURE BLUE STRIP) */
-  onboardSetAlarmBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#18258F',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: '#18258F',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  onboardSetAlarmLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  onboardSetAlarmTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  onboardSetAlarmSub: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: '#BFDBFE',
-  },
-  onboardSetAlarmBtn: {
-    paddingHorizontal: 11,
-    paddingVertical: 4.5,
-    borderRadius: 7,
-    backgroundColor: '#FFFFFF',
-  },
-  onboardSetAlarmBtnText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  /* COMPACT ONBOARD JOURNEY MAP */
-  compactJourneyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 18,
-    marginBottom: 96,
-    borderWidth: 1,
-    borderColor: '#E4E7EC',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  compactJourneyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  compactJourneyHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  compactJourneySimBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  compactJourneySimBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#2563EB',
-    letterSpacing: 0.5,
-  },
-  compactJourneyStopsLeftWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  compactJourneyResetLiveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    gap: 4,
-  },
-  compactJourneyResetLiveText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  compactJourneyTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  compactJourneyStopsLeft: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  compactJourneyList: {
-    position: 'relative',
-  },
-  compactJourneyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  compactJourneyRowPassed: {
-    minHeight: 44,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-  },
-  compactJourneyRowCurrent: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginVertical: 4,
-    borderRadius: 10,
-  },
-  compactJourneyDotCol: {
-    width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    marginRight: 12,
-    alignSelf: 'stretch',
-  },
-  compactJourneyLineTop: {
-    position: 'absolute',
-    top: 0,
-    bottom: '50%',
-    width: 2,
-    backgroundColor: '#E2E8F0',
-    left: 11,
-    zIndex: 1,
-  },
-  compactJourneyLineBottom: {
-    position: 'absolute',
-    top: '50%',
-    bottom: 0,
-    width: 2,
-    backgroundColor: '#E2E8F0',
-    left: 11,
-    zIndex: 1,
-  },
-  compactJourneyLinePassed: {
-    backgroundColor: '#CBD5E1',
-  },
-  compactJourneyPassedDotWrap: {
-    width: 14,
-    height: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-    backgroundColor: '#FFFFFF',
-  },
-  compactJourneyCurrentDotWrap: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: 'rgba(24, 37, 143, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  compactJourneyCurrentDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#18258F',
-    zIndex: 2,
-  },
-  compactJourneyUpcomingDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    borderWidth: 2,
-    borderColor: '#94A3B8',
-    backgroundColor: '#FFFFFF',
-    zIndex: 2,
-  },
-  compactJourneyDestDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 5.5,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  compactJourneyDestDotInner: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#FFFFFF',
-  },
-  compactJourneyInfoRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  compactJourneyStationText: {
-    fontFamily: FONT.medium,
-    fontSize: 13.5,
-    fontWeight: '500',
-    color: '#334155',
-    flex: 1,
-    marginRight: 10,
-  },
-  compactJourneyStationPassed: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#64748B',
-  },
-  compactJourneyStationCurrent: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  compactJourneyStationDest: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  compactJourneyNowBadge: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.15)',
-  },
-  compactJourneyNowBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#18258F',
-    letterSpacing: 0.5,
-  },
-  compactJourneyBoardingBadge: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-  },
-  compactJourneyBoardingBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#92400E',
-    letterSpacing: 0.5,
-  },
-  compactJourneyArrivedBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-  },
-  compactJourneyArrivedBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803D',
-    letterSpacing: 0.5,
-  },
-  compactJourneyInMinBadge: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  compactJourneyInMinBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#334155',
-    letterSpacing: 0.4,
-  },
-  compactJourneyTimeText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    fontWeight: '500',
-    color: '#64748B',
-    fontVariant: ['tabular-nums'],
-  },
-  compactJourneyTimeTextDest: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontSize: 13,
-  },
-  compactJourneyFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-  compactJourneyFooterMeta: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: '#94A3B8',
-  },
-  compactJourneyViewFullRouteLink: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  onboardLightRouteContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 18,
-    marginTop: 14,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.08)',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  onboardLightRouteHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  onboardLightRouteTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  onboardLightRouteSub: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  lightTimelineWrapper: {
-    paddingLeft: 4,
-  },
-  lightTimelineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 38,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  lightTimelineRowNext: {
-    backgroundColor: '#EEF2FF',
-  },
-  lightTimelineLineCol: {
-    width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    height: '100%',
-  },
-  lightTimelineLine: {
-    position: 'absolute',
-    top: 16,
-    bottom: -22,
-    width: 2,
-    backgroundColor: '#E2E8F0',
-    zIndex: 1,
-  },
-  lightTimelineLinePassed: {
-    backgroundColor: '#94A3B8',
-  },
-  lightDotPassed: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  lightDotNext: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  lightDotNextInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FFFFFF',
-  },
-  lightDotDest: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2.5,
-    borderColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  lightDotDestInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#18258F',
-  },
-  lightDotFuture: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#CBD5E1',
-    zIndex: 2,
-  },
-  lightTimelineContentCol: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginLeft: 8,
-  },
-  lightTimelineStation: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#334155',
-    flex: 1,
-    marginRight: 8,
-  },
-  lightTimelineStationPassed: {
-    color: '#94A3B8',
-  },
-  lightTimelineStationNext: {
-    color: '#18258F',
-    fontWeight: '800',
-    fontSize: 14.5,
-  },
-  lightTimelineStationDest: {
-    color: '#0F172A',
-    fontWeight: '700',
-  },
-  lightTimelineStatusCol: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  lightPassedCheckmark: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#64748B',
-  },
-  lightNextTag: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: 6,
-  },
-  lightNextTagText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  lightDestTimeText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#18258F',
-  },
-  lightFutureTimeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#94A3B8',
-  },
-  onboardLightRouteFooter: {
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  onboardViewFullRouteBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  onboardViewFullRouteText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  howTrackingWorksBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  howTrackingWorksText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  onboardRouteSubLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#059669',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginBottom: 1,
-  },
-
-
-  progressBarTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#2A2A2A',
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 3,
-    backgroundColor: '#16A979',
-  },
-  progressBarBusBadge: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -9.5,
-    marginLeft: -9.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-
-  upcomingChipInTransit: {
-    borderColor: '#16A979',
-    backgroundColor: '#E6F7F0',
-  },
-
-  noRouteBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 24,
-    marginHorizontal: 16,
-    marginTop: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.08)',
-  },
-  noRouteTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#18258F',
-    marginBottom: 6,
-  },
-  noRouteSub: {
-    fontSize: 13,
-    color: '#6B7280',
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-
-  /* --- REDBUS-STYLE FULL-WIDTH SEARCH MODAL STYLES (IMAGE 1) --- */
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.40)',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    width: '100%',
-    height: '100%',
-  },
-  drawerContainer: {
-    backgroundColor: '#FFFFFF',
-    width: '100%',
-    maxWidth: 480,
-    height: '100%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 24,
-  },
-  searchHeaderWrapper: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#ECEEF2',
-  },
-  searchPillContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F1F3FA',
-    borderRadius: 24,
-    height: 48,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  searchPillFocused: {
-    borderColor: '#18258F',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  searchBackBtn: {
-    paddingRight: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchInputPill: {
-    flex: 1,
-    fontFamily: FONT.medium,
-    fontSize: 14.5,
-    color: '#10131A',
-    fontWeight: '500',
-    paddingVertical: 0,
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
-  },
-  searchClearBtn: {
-    padding: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchSectionHeaderRow: {
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 10,
-    backgroundColor: '#FFFFFF',
-  },
-  searchSectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#10131A',
-    letterSpacing: -0.2,
-  },
-  drawerListContent: {
-    paddingBottom: 60,
-  },
-  drawerItemRow: {
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-    backgroundColor: '#FFFFFF',
-  },
-  drawerItemRowSelected: {
-    backgroundColor: '#F0F4FF',
-  },
-  drawerItemInfoCol: {
-    width: '100%',
-  },
-  drawerItemTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 3,
-  },
-  drawerItemName: {
-    fontFamily: FONT.medium,
-    fontSize: 14.5,
-    fontWeight: '600',
-    color: '#10131A',
-    letterSpacing: -0.1,
-    flex: 1,
-    marginRight: 8,
-  },
-  drawerItemNameSelected: {
-    fontFamily: FONT.bold,
-    color: '#18258F',
-    fontWeight: '700',
-  },
-  drawerItemCodeBadge: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    paddingHorizontal: 6.5,
-    paddingVertical: 2,
-    borderRadius: 5,
-  },
-  drawerItemCodeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#18258F',
-    letterSpacing: 0.3,
-  },
-  drawerItemSub: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    color: '#6B7280',
-    fontWeight: '400',
-  },
-  drawerEmptyBox: {
-    padding: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerEmptyText: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    color: '#18258F',
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  drawerEmptySub: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    color: '#6B7280',
-    textAlign: 'center',
-  },
-
-  /* UPCOMING DEPARTURES TIMELINE */
-  upcomingContainer: {
-    marginBottom: 24, // User spec: Upcoming departures ➔ Stats = 24 px!
-  },
-  upcomingContainerTickets: {
-    marginTop: 16, // Extra breathing space below solid Navy Hero card (matching Onboard tab)
-  },
-  upcomingHeaderTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 12, // Heading ➔ departure cards = 12 px!
-    letterSpacing: -0.2,
-  },
-  depScrollContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 2,
-  },
-  depCard: {
-    height: 66, // User spec: Height: 64–68 px
-    paddingHorizontal: 16, // User spec: 16 px horizontal
-    paddingVertical: 10, // User spec: 10–12 px vertical
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.2,
-    borderColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 88,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  depCardSelected: {
-    backgroundColor: '#E9ECFF', // Very light navy tint
-    borderColor: '#18258F',
-  },
-  depCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 3,
-  },
-  depLiveDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#10B981',
-    marginRight: 5,
-  },
-  depTimeText: {
-    fontSize: 14,
-    letterSpacing: -0.3,
-  },
-  depTimeTextSelected: {
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  depTimeTextFuture: {
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  depStatusText: {
-    fontSize: 11,
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-  },
-  depStatusTextSelected: {
-    fontWeight: '800',
-    color: '#18258F',
-  },
-  depStatusTextFuture: {
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  depCardDeparted: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    opacity: 0.75,
-  },
-  depTimeTextDeparted: {
-    fontWeight: '500',
-    color: '#94A3B8',
-  },
-  depStatusTextDeparted: {
-    fontWeight: '700',
-    color: '#94A3B8',
-  },
-  transferAlertBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EFF6FF',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    gap: 8,
-  },
-  transferAlertBadge: {
-    backgroundColor: '#18258F',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  transferAlertBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.4,
-  },
-  transferAlertText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: '#1E3A8A',
-    fontWeight: '500',
-  },
-  transferProximityPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  transferProximityPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#065F46',
-    flex: 1,
-  },
-  busChangeGuideCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    marginVertical: 12,
-    borderWidth: 1,
-    borderColor: '#E4E7EC',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  busChangeGuideHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  busChangeIconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#EEF1FB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  busChangeGuideTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  busChangeCountInline: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#6B7280',
-  },
-  busChangeGuideSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#6B7280',
-    marginTop: 1,
-  },
-  busChangeLeg: {
-    flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    ...shadow,
   },
-  busChangeLegNumber: {
-    fontFamily: FONT.bold,
-    fontSize: 16,
-    color: '#2438B8',
-    lineHeight: 20,
-    marginTop: 1,
+  tileNum: { fontFamily: type.display.fontFamily, fontWeight: type.display.fontWeight, fontSize: 32, lineHeight: 38 },
+  tileUnit: { ...type.captionStrong, color: color.textSecondary },
+  tileTime: { ...type.caption, color: color.textSecondary, marginBottom: space.xs },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingRight: space.md },
+  backText: { ...type.bodyMedium, color: color.text },
+  textBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.xs },
+  linkText: { ...type.bodyMedium, color: color.primary },
+
+  // search card
+  searchCard: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.md },
+  rails: { alignItems: 'center', marginRight: space.md, paddingVertical: space.xl },
+  railOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: color.text, backgroundColor: color.surface },
+  railLine: { width: 2, height: 36, backgroundColor: color.border, marginVertical: space.xs },
+  railDest: { width: 12, height: 12, borderRadius: 3, backgroundColor: color.primary },
+  fieldRow: { flexDirection: 'row', alignItems: 'center' },
+  field: { flex: 1, minHeight: 64, justifyContent: 'center', paddingVertical: space.sm },
+  fieldLabel: { ...type.caption, color: color.textTertiary },
+  fieldValue: { ...type.bodyStrong, color: color.text },
+  fieldPlaceholder: { color: color.textTertiary, fontFamily: type.body.fontFamily },
+  fieldClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  swapBtn: { marginLeft: space.sm, backgroundColor: color.surfaceMuted, borderWidth: 0 },
+
+  // lists
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.lg, paddingVertical: space.md },
+  listRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  listIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: color.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  busChangeLegRoute: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#2438B8',
-    letterSpacing: 0.3,
-    marginBottom: 2,
+  listTitle: { ...type.bodyMedium, color: color.text },
+  listArrow: { color: color.textTertiary },
+  listMeta: { ...type.caption, color: color.textSecondary },
+  listFare: { ...type.bodyMedium, color: color.text },
+  smallBtn: {
+    minHeight: 40,
+    paddingHorizontal: space.md,
+    borderRadius: radius.sm,
+    backgroundColor: color.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  busChangeLegStops: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#374151',
-    marginBottom: 10,
+  smallBtnText: { ...type.captionStrong, color: color.primary },
+
+  // hero
+  cardBase: {
+    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
+    ...shadow,
   },
-  busChangeTimeRow: {
+  cardPressed: { backgroundColor: color.surfaceMuted },
+  cardPad: { padding: space.lg },
+  hero: { padding: space.xl },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  heroService: { ...type.caption, color: color.textSecondary, flexShrink: 1 },
+  bandService: { ...type.caption, color: 'rgba(255,255,255,0.85)', flexShrink: 1, textAlign: 'right' },
+  heroBand: { padding: space.xl, paddingBottom: space.lg, overflow: 'hidden' },
+  heroRingLg: {
+    position: 'absolute',
+    right: -60,
+    top: -70,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 28,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  bandMain: { flexDirection: 'row', alignItems: 'flex-end', marginTop: space.lg },
+  bandSide: {
+    alignItems: 'flex-end',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: radius.sm + 2,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    marginBottom: space.sm,
+    minWidth: 96,
+  },
+  bandSideLabel: { ...type.caption, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
+  bandSideValue: { fontSize: 30, lineHeight: 34, fontFamily: type.display.fontFamily, fontWeight: type.display.fontWeight, color: '#FFFFFF' },
+  bandSideUnit: { ...type.captionStrong, color: '#FFFFFF', marginLeft: 3, marginBottom: 4 },
+  perf: { height: 24, justifyContent: 'center', backgroundColor: color.surface },
+  perfLine: { marginHorizontal: space.lg, borderTopWidth: 2, borderStyle: 'dashed', borderColor: color.border },
+  notch: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: color.bg },
+  ticketBody: { paddingHorizontal: space.xl, paddingBottom: space.lg },
+  journey: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  journeyEnd: { width: 96 },
+  journeyMid: { flex: 1, gap: 2 },
+  jTime: { ...type.heading, color: color.text },
+  jStop: { ...type.caption, color: color.textSecondary },
+  jDuration: { ...type.captionStrong, color: color.text, textAlign: 'center', marginTop: space.xs },
+  jMeta: { ...type.caption, color: color.textTertiary, textAlign: 'center' },
+  ticketFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg },
+  fareBig: { ...type.heading, color: color.text },
+  detailsBtn: {
     flexDirection: 'row',
-    gap: 32,
-  },
-  busChangeTimeCol: {
+    alignItems: 'center',
     gap: 2,
+    minHeight: 40,
+    paddingLeft: space.md,
+    paddingRight: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: color.surfaceMuted,
   },
-  busChangeTimeValue: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  busChangeTimeLabel: {
-    fontFamily: FONT.regular,
-    fontSize: 11,
-    fontWeight: '400',
-    color: '#9CA3AF',
-  },
-  busChangeTransferWrap: {
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  busChangeTransferConnector: {
-    width: 1.5,
-    height: 10,
-    backgroundColor: '#D1D5DB',
-  },
-  busChangeTransferBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignSelf: 'stretch',
-  },
-  busChangeTransferTitle: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#B54708',
-  },
-  busChangeTransferSub: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    fontWeight: '400',
-    color: '#92400E',
-    marginTop: 1,
-  },
-  busChangeProximityFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#F0FDF4',
-    borderTopWidth: 1,
-    borderTopColor: '#DCFCE7',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  busChangeProximityTitle: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#065F46',
-    flex: 1,
-  },
-  busChangeProximityBtnText: {
-    fontFamily: FONT.bold,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#087F5B',
-  },
-  nearbyAlternativeCard: {
-    backgroundColor: '#F8FFFC',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14,
-    marginVertical: 10,
-    borderWidth: 1,
-    borderColor: '#D1FAE5',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  nearbyAltHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginBottom: 12,
-  },
-  nearbyAltIconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#D1FAE5',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  nearbyAltTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: '#087F5B',
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-  },
-  nearbyAltSub: {
-    fontFamily: FONT.regular,
-    fontSize: 12.5,
-    fontWeight: '400',
-    color: '#374151',
-    marginTop: 3,
-  },
-  nearbyAltRowDivider: {
-    height: 1,
-    backgroundColor: '#E7F5EE',
-    marginVertical: 10,
-  },
-  nearbyAltItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  nearbyAltTopLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 3,
-  },
-  nearbyAltStationName: {
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    flex: 1,
-    flexShrink: 1,
-  },
-  nearbyAltWalkBadge: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#087F5B',
-    flexShrink: 0,
-  },
-  nearbyAltBusLine: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#475569',
-    marginBottom: 2,
-  },
-  nearbyAltFareLine: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#1E293B',
-  },
-  nearbyAltSwitchBtn: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  nearbyAltSwitchBtnText: {
-    fontFamily: FONT.bold,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  reachableNowPill: {
-    backgroundColor: '#D1FAE5',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  reachableNowPillText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: '#065F46',
-  },
-  serviceEndedCard: {
-    backgroundColor: '#FEF2F2',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1.5,
-    borderColor: '#FECACA',
-    shadowColor: '#DC2626',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  serviceEndedHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  serviceEndedIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  serviceEndedTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#991B1B',
-  },
-  serviceEndedSub: {
-    fontSize: 12,
-    color: '#B91C1C',
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  serviceEndedOptionsWrap: {
-    marginTop: 10,
-    gap: 8,
-  },
-  serviceEndedOptionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-  },
-  serviceEndedStopName: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  serviceEndedDistBadge: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#047857',
-  },
-  serviceEndedTripInfo: {
-    fontSize: 11.5,
-    color: '#475569',
-    marginTop: 2,
-  },
-  serviceEndedSwitchBtn: {
-    backgroundColor: '#047857',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  serviceEndedSwitchBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  heroAlternativeHintPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1.2,
-    borderColor: '#FCD34D',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginTop: 8,
-    marginBottom: 6,
-    alignSelf: 'flex-start',
-  },
-  heroAlternativeHintText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#92400E',
-    letterSpacing: 0.2,
-  },
-  noRouteContainer: {
-    marginTop: 16,
-    paddingHorizontal: 4,
-  },
-  noRouteHeader: {
-    backgroundColor: '#FEF2F2',
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    marginBottom: 16,
-  },
-  noRouteIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  noRouteHeaderTitle: {
-    fontSize: 15.5,
-    fontWeight: '800',
-    color: '#991B1B',
-    textAlign: 'center',
-  },
-  noRouteHeaderSub: {
-    fontSize: 12.5,
-    color: '#B91C1C',
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  noRouteSuggestionsBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  noRouteSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  noRouteSectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  noRouteSectionSub: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 10,
-  },
-  noRouteAltCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  noRouteAltStationName: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  noRouteAltDistText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#059669',
-  },
-  noRouteAltDetail: {
-    fontSize: 11.5,
-    color: '#475569',
-    marginTop: 2,
-  },
-  noRouteAltBtn: {
-    backgroundColor: '#18258F',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noRouteAltBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  noRouteHubList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
-  noRouteHubChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  noRouteHubChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-
-  proximityOptimizedBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 12,
-    gap: 10,
-  },
-  proximityOptimizedBadge: {
+  detailsBtnText: { ...type.captionStrong, color: color.text },
+  heroRingSm: { position: 'absolute', right: 70, bottom: -40, width: 90, height: 90, borderRadius: 45, backgroundColor: 'rgba(255,255,255,0.08)' },
+  heroGlyph: { position: 'absolute', right: 8, bottom: -18 },
+  heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#059669',
-    paddingHorizontal: 7,
+    backgroundColor: color.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
     paddingVertical: 4,
-    borderRadius: 8,
   },
-  proximityOptimizedBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.3,
-  },
-  proximityOptimizedTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#065F46',
-  },
-  proximityOptimizedSub: {
-    fontSize: 11.5,
-    color: '#047857',
-    marginTop: 2,
-    lineHeight: 16,
-  },
-
-  // SMART ROUTE RECOMMENDATION CARD STYLES
-  smartRouteCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#E4E7EC',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  smartRouteHeaderRow: {
+  heroPillText: { ...type.captionStrong },
+  heroGhostPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  smartRouteLabelBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  smartRoutePreLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#18258F',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  smartRouteFasterBadge: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  smartRouteFasterText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#047857',
-  },
-  smartRouteBody: {
-    marginBottom: 12,
-  },
-  smartRouteTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-  smartRouteSubMetrics: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  smartRouteBusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 10,
-  },
-  smartRouteBusInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  smartRouteBusText: {
-    fontSize: 12.5,
-    color: '#334155',
-    flex: 1,
-  },
-  smartRouteBusBold: {
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  smartRouteViewBtn: {
+    gap: 4,
+    paddingHorizontal: space.sm,
     paddingVertical: 4,
-    paddingHorizontal: 6,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  smartRouteViewBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  smartRouteAltRow: {
+  heroGhostText: { ...type.caption, color: color.textOnPrimary },
+  scheduledPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 10,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    gap: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: color.surfaceMuted,
   },
-  smartRouteAltLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  smartRouteAltText: {
-    fontSize: 11.5,
-    color: '#475569',
-    flex: 1,
-  },
-
-  /* --- ROUTE DETAILS POPUP MODAL STYLES --- */
-  routeModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'flex-end',
+  scheduledText: { ...type.caption, color: color.textSecondary },
+  heroLabel: { ...type.caption, color: color.textSecondary, marginTop: space.xl },
+  heroCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  heroCount: { ...type.display, color: color.text },
+  heroUnit: { ...type.heading, color: color.text },
+  bandLabel: { ...type.caption, color: 'rgba(255,255,255,0.9)' },
+  bandCount: { ...type.display, fontSize: 56, lineHeight: 62, color: color.textOnPrimary },
+  bandUnit: { ...type.heading, color: color.textOnPrimary },
+  legRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.xl, gap: space.md },
+  legEnd: { flex: 1, minWidth: 0 },
+  legTime: { ...type.bodyStrong, color: color.text },
+  legStop: { ...type.caption, color: color.textSecondary },
+  legMid: { alignItems: 'center', width: 72 },
+  legLine: { height: 3, borderRadius: 2, alignSelf: 'stretch' },
+  legDuration: { ...type.caption, color: color.textSecondary, marginTop: 4 },
+  heroNote: { ...type.caption, color: color.textSecondary, marginTop: space.md },
+  heroFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    width: '100%',
-    height: '100%',
+    marginTop: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.border,
+    minHeight: 44,
   },
-  routeModalContainer: {
-    backgroundColor: '#FFFFFF',
+  heroFooterPlain: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
+  heroMeta: { ...type.caption, color: color.textSecondary },
+  noServiceTitle: { ...type.heading, color: color.text, marginTop: 2, marginBottom: space.xs },
+
+  actionsRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },
+  depTime: { ...type.bodyStrong, color: color.text },
+  depRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
+  depRowSelected: { backgroundColor: color.primarySoft, marginHorizontal: -space.lg, paddingHorizontal: space.lg },
+  depStatus: { ...type.caption, color: color.textSecondary, minWidth: 72, textAlign: 'right' },
+
+  // transfer
+  stepRow: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm },
+  stepRail: { width: 4, borderRadius: 2 },
+  stepTitle: { ...type.bodyMedium, color: color.text },
+  transferWait: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: color.warningSoft,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    marginVertical: space.sm,
+  },
+  transferWaitText: { ...type.captionStrong, color: color.warning },
+
+  // onboard
+  onboardStop: { ...type.title, color: color.text, marginTop: 2 },
+  onboardEta: { ...type.bodyMedium, color: color.success, marginTop: space.xs },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: color.surfaceMuted, marginTop: space.xl, overflow: 'hidden' },
+  progressFill: { height: 6, borderRadius: 3 },
+  chipRow: { gap: space.sm, paddingVertical: space.xs },
+  metric: { flex: 1, padding: space.lg },
+  metricLabel: { ...type.caption, color: color.textSecondary },
+  metricValue: { ...type.title, color: color.text, marginVertical: 2 },
+  metricUnit: { ...type.bodyMedium, color: color.textSecondary },
+  stopRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.lg, gap: space.md },
+  stopRowCurrent: { backgroundColor: color.primarySoft },
+  stopRail: { width: 16, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  stopLineTop: { position: 'absolute', top: 0, bottom: '50%', width: 3 },
+  stopLineBottom: { position: 'absolute', top: '50%', bottom: 0, width: 3 },
+  stopDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: color.surface },
+  stopDotCurrent: { width: 16, height: 16, borderRadius: 8, borderColor: color.surface, borderWidth: 3 },
+  stopName: { ...type.body, color: color.text, flex: 1 },
+  stopNamePassed: { color: color.textTertiary },
+  stopNameStrong: { ...type.bodyMedium },
+  stopTime: { ...type.caption, color: color.textSecondary },
+
+  // sheets
+  overlay: { flex: 1, backgroundColor: color.scrim },
+  overlayBottom: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end' },
+  fullSheet: { flex: 1, backgroundColor: color.surface },
+  sheet: {
+    backgroundColor: color.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
     width: '100%',
     maxWidth: 480,
-    maxHeight: '88%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 24,
-  },
-  routeModalDragHandle: {
-    width: 38,
-    height: 4.5,
-    backgroundColor: '#D0D5DD',
-    borderRadius: 3,
     alignSelf: 'center',
-    marginTop: 10,
-    marginBottom: 8,
   },
-  routeModalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  routeModalBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  routeModalCategoryBadge: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-  },
-  routeModalCategoryBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#18258F',
-    letterSpacing: 0.6,
-  },
-  routeModalLiveStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 5,
-    gap: 4,
-  },
-  routeModalLiveDot: {
-    width: 5.5,
-    height: 5.5,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-  },
-  routeModalLiveText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 10.5,
-    fontWeight: '600',
-    color: '#059669',
-  },
-  routeModalTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 19,
-    fontWeight: '700',
-    color: '#0F172A',
-    letterSpacing: -0.2,
-  },
-  routeModalSubtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 1,
-  },
-  routeModalCloseBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  routeModalScrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  routeModalHeroCard: {
-    backgroundColor: '#18258F',
-    borderRadius: 20,
-    padding: 18,
-    marginBottom: 16,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  routeModalHeroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  routeModalHeroPillGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  routeModalRoutePill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 9,
-    paddingVertical: 3.5,
-    borderRadius: 7,
-  },
-  routeModalRoutePillText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.3,
-  },
-  routeModalServicePill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 7,
-  },
-  routeModalServicePillText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#E0E7FF',
-  },
-  routeModalFareTag: {
-    fontFamily: FONT.bold,
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  routeModalPathRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  routeModalPathStationCol: {
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: color.borderStrong, alignSelf: 'center', marginTop: space.sm },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, gap: space.md },
+  sheetTitle: { ...type.heading, color: color.text },
+  sheetSection: { ...type.overline, color: color.textTertiary, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
+  searchHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
+  searchBox: {
     flex: 1,
-  },
-  routeModalPathDotOrigin: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#34D399',
-    marginBottom: 4,
-  },
-  routeModalPathDotDest: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#F87171',
-    marginBottom: 4,
-  },
-  routeModalStationName: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  routeModalTimeText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#93C5FD',
-    marginTop: 2,
-  },
-  routeModalPathMidCol: {
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    gap: 2,
-  },
-  routeModalDurationPill: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#BFDBFE',
-    marginTop: 2,
-  },
-  routeModalStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.14)',
-    paddingTop: 12,
-  },
-  routeModalStatBox: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  routeModalStatVal: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginTop: 3,
-  },
-  routeModalStatLabel: {
-    fontFamily: FONT.regular,
-    fontSize: 10.5,
-    fontWeight: '400',
-    color: '#BFDBFE',
-    marginTop: 1,
-  },
-  routeModalStatDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  routeModalTransferNotice: {
-    backgroundColor: '#F0F4FF',
-    borderWidth: 1,
-    borderColor: '#D8E2FD',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 16,
-  },
-  routeModalTransferNoticeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  routeModalTransferNoticeTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  routeModalTransferNoticeText: {
-    fontFamily: FONT.regular,
-    fontSize: 12,
-    color: '#334155',
-    lineHeight: 17,
-  },
-  routeModalTimelineSection: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 16,
-    marginBottom: 16,
-  },
-  routeModalSectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  routeModalSectionTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.8,
-  },
-  routeModalSectionCount: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#18258F',
-  },
-  routeModalTimelineList: {
-    paddingLeft: 4,
-  },
-  routeModalTimelineItem: {
-    flexDirection: 'row',
-    minHeight: 46,
-  },
-  routeModalTimelineIndicatorCol: {
-    width: 26,
-    alignItems: 'center',
-  },
-  routeModalTimelineLine: {
-    position: 'absolute',
-    top: 14,
-    bottom: 0,
-    width: 2,
-    backgroundColor: '#E2E8F0',
-  },
-  routeModalOriginDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#18258F',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  routeModalOriginDotInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-  },
-  routeModalDestDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#059669',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  routeModalDestDotInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-  },
-  routeModalIntermediateDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#94A3B8',
-    marginTop: 7,
+    gap: space.sm,
+    minHeight: 48,
+    borderRadius: radius.sm + 2,
+    backgroundColor: color.surfaceMuted,
+    paddingHorizontal: space.md,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: 'transparent',
   },
-  routeModalTimelineInfoRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingLeft: 10,
-    paddingBottom: 16,
-  },
-  routeModalStationTitle: {
-    fontFamily: FONT.medium,
-    fontSize: 13.5,
-    fontWeight: '500',
-    color: '#334155',
-  },
-  routeModalStationTitleBold: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  routeModalBoardingTag: {
-    backgroundColor: '#EEF2FF',
-    paddingHorizontal: 6,
+  searchBoxFocused: { borderColor: color.primary, backgroundColor: color.surface },
+  searchInput: { flex: 1, ...type.body, color: color.text, paddingVertical: space.sm },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  codePill: {
+    ...type.captionStrong,
+    color: color.textSecondary,
+    backgroundColor: color.surfaceMuted,
+    paddingHorizontal: space.sm,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 6,
+    overflow: 'hidden',
   },
-  routeModalBoardingTagText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#18258F',
-  },
-  routeModalDropoffTag: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  routeModalDropoffTagText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  routeModalStationCode: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    fontWeight: '400',
-    color: '#94A3B8',
-    marginTop: 2,
-  },
-  routeModalTimeColText: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#64748B',
-    fontVariant: ['tabular-nums'],
-  },
-  routeModalTimeColTextBold: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  routeModalFootnoteBox: {
+  pickEmpty: { padding: space.xxl, alignItems: 'center', gap: space.xs },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  statsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    marginTop: space.lg,
+    backgroundColor: color.surfaceMuted,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
   },
-  routeModalFootnoteText: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    color: '#475569',
-    flex: 1,
-  },
-  routeModalDoneBtn: {
-    backgroundColor: '#18258F',
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  routeModalDoneBtnText: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { ...type.bodyStrong, color: color.text },
 });

@@ -473,8 +473,8 @@
   },
   {
     "id": "AGC",
-    "name": "Agriculture College",
-    "shortName": "Agri College",
+    "name": "Agriculture College (Zora)",
+    "shortName": "Agri College (Zora)",
     "code": "AGC",
     "hindiName": "कृषि महाविद्यालय",
     "type": "station",

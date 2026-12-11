@@ -131,7 +131,7 @@ export default function SmartAlertModal({
               {/* Minimal Schedule Bar */}
               <View style={styles.scheduleBar}>
                 <View style={styles.scheduleItem}>
-                  <Clock size={13} color="#18258F" style={{ marginRight: 5 }} />
+                  <Clock size={13} color="#1F4FD8" style={{ marginRight: 5 }} />
                   <Text style={styles.scheduleLabel}>Departure</Text>
                   <Text style={styles.scheduleValue}>{departureTime}</Text>
                 </View>
@@ -373,8 +373,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   chipActive: {
-    backgroundColor: '#18258F',
-    borderColor: '#18258F',
+    backgroundColor: '#1F4FD8',
+    borderColor: '#1F4FD8',
   },
   chipText: {
     fontFamily: FONT.medium,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   switchTrackOn: {
-    backgroundColor: '#18258F',
+    backgroundColor: '#1F4FD8',
   },
   switchTrackOff: {
     backgroundColor: '#E2E8F0',
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#18258F',
+    backgroundColor: '#1F4FD8',
     height: 46,
     borderRadius: 12,
   },

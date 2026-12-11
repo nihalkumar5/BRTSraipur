@@ -27,8 +27,8 @@ import { stops } from '../src/services/tracker';
 import { triggerTactileVibration } from '../src/services/notifications';
 
 // DESIGN SYSTEM BRAND TOKENS
-const PRIMARY = '#18258F';
-const BG_CANVAS = '#F8F6F0';
+const PRIMARY = '#1F4FD8';
+const BG_CANVAS = '#F5F6F8';
 const CARD_BG = '#FFFFFF';
 const TEXT_DARK = '#0F172A';
 const TEXT_MUTED = '#64748B';
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.12)',
+    borderColor: 'rgba(31, 79, 216, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#EEF2FF',
     borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.1)',
+    borderColor: 'rgba(31, 79, 216, 0.1)',
     gap: 5,
   },
   creatorLinkText: {

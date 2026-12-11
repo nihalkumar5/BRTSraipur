@@ -37,6 +37,7 @@ export interface Trip {
   departureMins: number;
   arrivalMins: number;
   routeType?: 'trunk' | 'feeder';
+  ladiesOnly?: boolean;
   stops: TripStop[];
 }
 

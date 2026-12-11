@@ -1,46 +1,20 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  ScrollView,
-  Animated,
-  Easing,
-  Platform,
-  BackHandler,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, ScrollView, Animated, Easing, Platform, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Calendar,
-  Bus,
-  ArrowRight,
-  ArrowLeftRight,
-  Clock,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react-native';
+import { Bus, ArrowLeftRight, Clock, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { schedules, getCurrentMinutesOfDay } from '../../src/services/tracker';
 import { Trip } from '../../src/types';
-import { FONT } from '../../src/theme/typography';
-
-// DESIGN SYSTEM TOKENS (UNIFIED WITH HOME / BUS TRACK)
-const PRIMARY = '#18258F';
-const PRIMARY_LIGHT = 'rgba(24, 37, 143, 0.08)';
-const BG_COLOR = '#F8F6F0';
-const CARD_BG = '#FFFFFF';
-const TEXT_PRIMARY = '#0B132B';
-const TEXT_SECONDARY = '#64748B';
-const TEXT_MUTED = '#94A3B8';
-const BORDER_COLOR = '#EDF2F7';
-const BORDER_SUBTLE = '#EDF2F7';
+import RouteBadge, { LADIES_COLOR } from '../../src/components/RouteBadge';
+import { Tap, IconButton, Chip, EmptyState, Card, PageHeader, Gradient, ART } from '../../src/components/ui';
+import { color, radius, routeColor, shadow, space, type } from '../../src/theme/tokens';
+import { PulseDot, Rise } from '../../src/components/Motion';
 
 export default function TimetableScreen() {
   const [dayType, setDayType] = useState<'weekday' | 'weekend'>('weekday');
   const [direction, setDirection] = useState<'up' | 'down'>('up');
   const [selectedRoute, setSelectedRoute] = useState<string>('all');
   const [expandedTripId, setExpandedTripId] = useState<string | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
 
   const handleBack = useCallback(() => {
     if (expandedTripId) {
@@ -127,21 +101,20 @@ export default function TimetableScreen() {
   const isViewingCurrentDay =
     (isActualWeekend && dayType === 'weekend') || (!isActualWeekend && dayType === 'weekday');
 
-  const { nextTrip, upcomingDiff, regularTrips } = useMemo(() => {
-    if (!isViewingCurrentDay || filteredTrips.length === 0) {
-      return { nextTrip: null, upcomingDiff: null, regularTrips: filteredTrips };
+  // Upcoming buses first; buses that already left today go in a collapsed "Earlier today" group.
+  const { nextTrip, upcomingDiff, laterTrips, earlierTrips } = useMemo(() => {
+    if (!isViewingCurrentDay) {
+      return { nextTrip: null, upcomingDiff: null, laterTrips: filteredTrips, earlierTrips: [] as Trip[] };
     }
-
-    const nextIndex = filteredTrips.findIndex(t => t.departureMins >= nowMins);
-    if (nextIndex !== -1) {
-      const next = filteredTrips[nextIndex];
-      const diff = next.departureMins - nowMins;
-      const rest = filteredTrips.filter((_, idx) => idx !== nextIndex);
-      return { nextTrip: next, upcomingDiff: diff, regularTrips: rest };
-    }
-
-    // Past all trips today
-    return { nextTrip: null, upcomingDiff: null, regularTrips: filteredTrips };
+    const upcoming = filteredTrips.filter(t => t.departureMins >= nowMins);
+    const earlier = filteredTrips.filter(t => t.departureMins < nowMins);
+    const next = upcoming[0] || null;
+    return {
+      nextTrip: next,
+      upcomingDiff: next ? next.departureMins - nowMins : null,
+      laterTrips: upcoming.slice(1),
+      earlierTrips: earlier,
+    };
   }, [filteredTrips, isViewingCurrentDay, nowMins]);
 
   const toggleExpand = (id: string) => {
@@ -150,962 +123,341 @@ export default function TimetableScreen() {
 
   const originStation = direction === 'up' ? 'HNLU' : 'Railway Station';
   const destStation = direction === 'up' ? 'Railway Station' : 'HNLU / Loop';
+  const durationOf = (t: Trip) => (t.arrivalMins >= t.departureMins ? t.arrivalMins - t.departureMins : t.arrivalMins + 1440 - t.departureMins);
+  const countdown = (diff: number) => (diff === 0 ? 'Now' : diff < 60 ? `${diff} min` : `${Math.floor(diff / 60)}h ${diff % 60}m`);
 
-  // Render expanded stops timeline for a trip
-  const renderStopsTimeline = (item: Trip, isHero: boolean = false) => (
-    <View style={[styles.expandedDetails, isHero && styles.expandedDetailsHero]}>
-      <View style={[styles.expandedHeaderDivider, isHero && styles.expandedHeaderDividerHero]} />
-      <Text style={[styles.expandedTitle, isHero && styles.expandedTitleHero]}>
-        ROUTE TIMELINE ({item.stops.length} STOPS)
-      </Text>
+  type Row = { kind: 'trip'; trip: Trip; past?: boolean } | { kind: 'header'; title: string } | { kind: 'toggle' };
+  const rows: Row[] = useMemo(() => {
+    const out: Row[] = [];
+    if (laterTrips.length) {
+      out.push({ kind: 'header', title: nextTrip ? `Later today · ${laterTrips.length}` : `All departures · ${laterTrips.length}` });
+      laterTrips.forEach(trip => out.push({ kind: 'trip', trip }));
+    }
+    if (earlierTrips.length) {
+      out.push({ kind: 'toggle' });
+      if (showEarlier) earlierTrips.forEach(trip => out.push({ kind: 'trip', trip, past: true }));
+    }
+    return out;
+  }, [laterTrips, earlierTrips, showEarlier, nextTrip]);
 
-      <View style={styles.timelineContainer}>
-        {item.stops.map((st, sIdx) => {
-          const isFirst = sIdx === 0;
-          const isLast = sIdx === item.stops.length - 1;
-
+  const renderStops = (item: Trip) => {
+    const rc = routeColor(item.route);
+    return (
+      <View style={st.timeline}>
+        {item.stops.map((stp, i) => {
+          const first = i === 0;
+          const last = i === item.stops.length - 1;
           return (
-            <View key={sIdx} style={styles.timelineItemRow}>
-              <View style={styles.spineCol}>
-                {!isLast && (
-                  <View style={[styles.spineLine, isHero && styles.spineLineHero]} />
-                )}
-                <View
-                  style={[
-                    styles.spineDot,
-                    isHero && styles.spineDotHero,
-                    isFirst && (isHero ? styles.spineDotOriginHero : styles.spineDotOrigin),
-                    isLast && (isHero ? styles.spineDotDestHero : styles.spineDotDest),
-                  ]}
-                />
+            <View key={`${stp.stop}_${i}`} style={st.tlRow}>
+              <View style={st.tlRail}>
+                {!first ? <View style={[st.tlLineTop, { backgroundColor: rc }]} /> : null}
+                {!last ? <View style={[st.tlLineBottom, { backgroundColor: rc }]} /> : null}
+                <View style={[st.tlDot, { borderColor: rc }, (first || last) && { backgroundColor: rc }]} />
               </View>
-
-              <View style={styles.stopInfoCol}>
-                <Text
-                  style={[
-                    styles.stopNameText,
-                    isHero && styles.stopNameTextHero,
-                    (isFirst || isLast) && (isHero ? styles.stopNameBoldHero : styles.stopNameBold),
-                  ]}
-                  numberOfLines={1}
-                >
-                  {st.stop}
-                </Text>
-                <Text
-                  style={[
-                    styles.stopTimeText,
-                    isHero && styles.stopTimeTextHero,
-                    (isFirst || isLast) && (isHero ? styles.stopTimeBoldHero : styles.stopTimeBold),
-                  ]}
-                >
-                  {st.time}
-                </Text>
-              </View>
+              <Text style={[st.tlName, (first || last) && st.tlNameStrong]} numberOfLines={1}>
+                {stp.stop}
+              </Text>
+              <Text style={st.meta}>{stp.time}</Text>
             </View>
           );
         })}
       </View>
-    </View>
-  );
+    );
+  };
+
+  const isEdge = (idx: number, dir: -1 | 1) => {
+    const n = rows[idx + dir];
+    return !n || n.kind !== 'trip';
+  };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* 1. CLEAN HEADER & ESSENTIAL TOP CONTROLS */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Timetable</Text>
-        <Text style={styles.subtitle}>Raipur BRTS · Nava Raipur</Text>
-
-        {/* QUIET SEGMENTED CONTROL: WEEKDAYS / WEEKENDS */}
-        <View style={styles.tabToggleRow}>
-          <TouchableOpacity
-            style={[styles.tabToggleBtn, dayType === 'weekday' && styles.tabToggleBtnActive]}
-            onPress={() => setDayType('weekday')}
-            activeOpacity={0.7}
-          >
-            <Calendar
-              size={14}
-              color={dayType === 'weekday' ? PRIMARY : TEXT_SECONDARY}
-            />
-            <Text
-              style={[
-                styles.tabToggleText,
-                dayType === 'weekday' && styles.tabToggleTextActive,
-              ]}
-            >
-              Weekdays
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tabToggleBtn, dayType === 'weekend' && styles.tabToggleBtnActive]}
-            onPress={() => setDayType('weekend')}
-            activeOpacity={0.7}
-          >
-            <Calendar
-              size={14}
-              color={dayType === 'weekend' ? PRIMARY : TEXT_SECONDARY}
-            />
-            <Text
-              style={[
-                styles.tabToggleText,
-                dayType === 'weekend' && styles.tabToggleTextActive,
-              ]}
-            >
-              Weekends
-            </Text>
-          </TouchableOpacity>
+    <SafeAreaView style={st.safeArea} edges={[]}>
+      <PageHeader art={ART.calendar} title="Schedule" subtitle="Official timetable for every BRTS route" style={{ paddingBottom: space.xxxl + space.lg }}>
+        <View style={st.segment} accessibilityRole="tablist">
+          {(['weekday', 'weekend'] as const).map(d => {
+            const active = dayType === d;
+            return (
+              <Tap
+                key={d}
+                style={[st.segmentBtn, active && st.segmentBtnActive]}
+                onPress={() => setDayType(d)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={d === 'weekday' ? 'Weekdays' : 'Weekends'}
+              >
+                <Text style={[st.segmentText, active && st.segmentTextActive]}>{d === 'weekday' ? 'Mon – Fri' : 'Sat – Sun'}</Text>
+              </Tap>
+            );
+          })}
         </View>
-
-        {/* HERO ROUTE SELECTOR COMPONENT */}
-        <TouchableOpacity
-          style={styles.heroRouteSelector}
-          onPress={toggleDirection}
-          activeOpacity={0.88}
-        >
-          <View style={styles.heroRouteInfoCol}>
-            <View style={styles.heroRoutePointsRow}>
-              <View style={styles.originIndicatorDot} />
-              <Text style={styles.heroRouteStationName} numberOfLines={1}>
-                {originStation}
-              </Text>
-              <ArrowRight size={14} color={TEXT_MUTED} style={{ marginHorizontal: 6 }} />
-              <View style={styles.destIndicatorDot} />
-              <Text style={styles.heroRouteStationName} numberOfLines={1}>
-                {destStation}
-              </Text>
-            </View>
-            <Text style={styles.heroRouteCorridorSub}>Nava Raipur BRTS Corridor</Text>
+      </PageHeader>
+      <View style={st.header}>
+        <Card style={st.dirCard}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={st.meta}>Direction</Text>
+            <Text style={st.dirText} numberOfLines={1}>
+              {originStation} <Text style={{ color: color.textTertiary }}>→</Text> {destStation}
+            </Text>
           </View>
-          <View style={styles.heroRouteSwapBtn}>
-            <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
-              <ArrowLeftRight size={15} color={PRIMARY} strokeWidth={2.2} />
-            </Animated.View>
-          </View>
-        </TouchableOpacity>
+          <IconButton
+            onPress={toggleDirection}
+            label="Reverse direction"
+            style={st.swapBtn}
+            icon={
+              <Animated.View style={{ transform: [{ rotate: spinInterpolate }] }}>
+                <ArrowLeftRight size={18} color={color.text} strokeWidth={2.2} />
+              </Animated.View>
+            }
+          />
+        </Card>
 
-        {/* ROUTE FILTER CHIPS */}
-        <View style={styles.routesFilterContainer}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.routesFilterContent}
-          >
-            {availableRoutes.map(r => {
-              const isSelected = selectedRoute === r;
-              return (
-                <TouchableOpacity
-                  key={r}
-                  style={[styles.routeChip, isSelected && styles.routeChipActive]}
-                  onPress={() => setSelectedRoute(r)}
-                  activeOpacity={0.75}
-                >
-                  <Text
-                    style={[
-                      styles.routeChipText,
-                      isSelected && styles.routeChipTextActive,
-                    ]}
-                  >
-                    {r === 'all' ? 'All' : r}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chipRow}>
+          {availableRoutes.map(r => (
+            <Chip key={r} label={r === 'all' ? 'All routes' : r} selected={selectedRoute === r} onPress={() => setSelectedRoute(r)} />
+          ))}
+        </ScrollView>
       </View>
 
-      {/* 2. TIMETABLE CONTENT */}
       <FlatList
-        style={styles.flatList}
-        data={regularTrips}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
+        data={rows}
+        keyExtractor={(row, i) => (row.kind === 'trip' ? row.trip.id : `${row.kind}_${i}`)}
+        contentContainerStyle={st.listContent}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <>
-            {/* HERO NEXT DEPARTURE CARD (WHEN AVAILABLE) */}
-            {nextTrip && (
-              <View style={styles.nextDepContainer}>
-                <TouchableOpacity
-                  style={styles.nextDepCard}
-                  onPress={() => toggleExpand(nextTrip.id)}
-                  activeOpacity={0.92}
-                >
-                  {/* TOP ROW: NEXT DEPARTURE BADGE + COUNTDOWN */}
-                  <View style={styles.nextDepTopRow}>
-                    <View style={styles.nextDepBadge}>
-                      <View style={styles.liveGreenDot} />
-                      <Text style={styles.nextDepBadgeText}>NEXT DEPARTURE</Text>
-                    </View>
-                    <View style={styles.nextDepCountdownWrap}>
-                      <Clock size={12} color="#FEF08A" strokeWidth={2.4} />
-                      <Text style={styles.nextDepCountdownText}>
-                        {upcomingDiff === 0
-                          ? 'Departs NOW'
-                          : upcomingDiff !== null && upcomingDiff < 60
-                          ? `Departs in ${upcomingDiff} min`
-                          : `Departs in ${Math.floor((upcomingDiff || 0) / 60)}h ${(upcomingDiff || 0) % 60}m`}
-                      </Text>
-                    </View>
+          nextTrip ? (
+            <Rise key={nextTrip.id}>
+            <Tap
+              style={st.hero}
+              pressedStyle={st.heroPressed}
+              onPress={() => toggleExpand(nextTrip.id)}
+              accessibilityLabel={`Next bus ${nextTrip.route} at ${nextTrip.departureTime}. ${expandedTripId === nextTrip.id ? 'Hide' : 'Show'} stops`}
+            >
+              <View style={[st.band, { backgroundColor: routeColor(nextTrip.route) }]}>
+                <Gradient from="#FFFFFF" to="#000000" fromOpacity={0.12} toOpacity={0.22} />
+                <View style={st.bandRing} />
+                <View style={st.heroTop}>
+                  <View style={st.bandPill}>
+                    <Bus size={14} color={routeColor(nextTrip.route)} strokeWidth={2.6} />
+                    <Text style={[st.bandPillText, { color: routeColor(nextTrip.route) }]}>{nextTrip.route}</Text>
+                    {nextTrip.ladiesOnly ? <Text style={[st.bandPillText, { color: LADIES_COLOR }]}> · Ladies</Text> : null}
                   </View>
-
-                  {/* MAIN TIME & CORRIDOR ROW */}
-                  <View style={styles.nextDepTimesRow}>
-                    <View style={styles.nextDepStopCol}>
-                      <Text style={styles.nextDepTimeHero}>{nextTrip.departureTime}</Text>
-                      <Text style={styles.nextDepStopLabel} numberOfLines={1}>
-                        {nextTrip.origin}
-                      </Text>
-                    </View>
-
-                    <View style={styles.nextDepArrowCol}>
-                      <View style={styles.nextDepArrowCircle}>
-                        <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.6} />
-                      </View>
-                      <Text style={styles.nextDepStopsLabel}>
-                        {nextTrip.stops.length} stops
-                      </Text>
-                    </View>
-
-                    <View style={[styles.nextDepStopCol, { alignItems: 'flex-end' }]}>
-                      <Text style={styles.nextDepTimeHero}>{nextTrip.arrivalTime}</Text>
-                      <Text style={[styles.nextDepStopLabel, { textAlign: 'right' }]} numberOfLines={1}>
-                        {nextTrip.destination}
-                      </Text>
-                    </View>
+                  <View style={[st.pill, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
+                    <Clock size={12} color="#FFFFFF" strokeWidth={2.4} />
+                    <Text style={st.bandMeta}>Scheduled</Text>
                   </View>
-
-                  {/* BOTTOM META ROW */}
-                  <View style={styles.nextDepBottomRow}>
-                    <View style={styles.nextDepMetaLeft}>
-                      <Bus size={13} color="#93C5FD" strokeWidth={2.2} />
-                      <Text style={styles.nextDepRouteText}>{nextTrip.route}</Text>
-                      <Text style={styles.nextDepDotSep}>·</Text>
-                      <Text style={styles.nextDepMetaText}>
-                        {nextTrip.stops.length} stops
-                      </Text>
-                      <Text style={styles.nextDepDotSep}>·</Text>
-                      <Text style={styles.nextDepMetaText}>
-                        {nextTrip.arrivalMins >= nextTrip.departureMins
-                          ? nextTrip.arrivalMins - nextTrip.departureMins
-                          : nextTrip.arrivalMins + 1440 - nextTrip.departureMins}{' '}
-                        min
-                      </Text>
-                    </View>
-
-                    <View style={styles.viewStopsToggle}>
-                      <Text style={styles.viewStopsToggleText}>
-                        {expandedTripId === nextTrip.id ? 'Hide stops' : 'View stops'}
-                      </Text>
-                      {expandedTripId === nextTrip.id ? (
-                        <ChevronUp size={13} color="#FFFFFF" />
-                      ) : (
-                        <ChevronDown size={13} color="#FFFFFF" />
-                      )}
-                    </View>
-                  </View>
-
-                  {/* EXPANDED STOPS TIMELINE */}
-                  {expandedTripId === nextTrip.id && renderStopsTimeline(nextTrip, true)}
-                </TouchableOpacity>
+                </View>
+                <View style={[st.inline, { marginTop: space.lg, gap: 2 }]}>
+                  <PulseDot color="#FFFFFF" size={6} />
+                  <Text style={st.bandMeta}>Next bus leaves in</Text>
+                </View>
+                <Text style={st.bandCount}>{countdown(upcomingDiff ?? 0)}</Text>
               </View>
-            )}
-
-            {/* SECTION HEADER FOR SUBSEQUENT DEPARTURES */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeaderTitle}>
-                {nextTrip ? 'SUBSEQUENT DEPARTURES' : 'ALL DEPARTURES'} ({regularTrips.length})
-              </Text>
+              <View style={[st.tripRow, { marginTop: 0 }]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={st.time}>{nextTrip.departureTime}</Text>
+                  <Text style={st.meta} numberOfLines={1}>
+                    {nextTrip.origin}
+                  </Text>
+                </View>
+                <View style={st.mid}>
+                  <View style={[st.midLine, { backgroundColor: routeColor(nextTrip.route) }]} />
+                  <Text style={st.meta}>{durationOf(nextTrip)} min</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+                  <Text style={st.time}>{nextTrip.arrivalTime}</Text>
+                  <Text style={[st.meta, { textAlign: 'right' }]} numberOfLines={1}>
+                    {nextTrip.destination}
+                  </Text>
+                </View>
+              </View>
+              <View style={st.heroFooter}>
+                <Text style={st.meta}>{nextTrip.stops.length} stops</Text>
+                <View style={st.inline}>
+                  <Text style={st.link}>{expandedTripId === nextTrip.id ? 'Hide stops' : 'Show stops'}</Text>
+                  {expandedTripId === nextTrip.id ? (
+                    <ChevronUp size={16} color={color.primary} />
+                  ) : (
+                    <ChevronDown size={16} color={color.primary} />
+                  )}
+                </View>
+              </View>
+              {expandedTripId === nextTrip.id ? renderStops(nextTrip) : null}
+            </Tap>
+            </Rise>
+          ) : isViewingCurrentDay && filteredTrips.length > 0 ? (
+            <View style={st.endNote}>
+              <Text style={st.rowTitle}>No more buses today</Text>
+              <Text style={st.meta}>The first bus tomorrow is at {filteredTrips[0].departureTime}.</Text>
             </View>
-          </>
+          ) : null
         }
-        renderItem={({ item, index }) => {
-          const isExpanded = expandedTripId === item.id;
-          const isLastItem = index === regularTrips.length - 1;
-          const duration =
-            item.arrivalMins >= item.departureMins
-              ? item.arrivalMins - item.departureMins
-              : item.arrivalMins + 1440 - item.departureMins;
-
-          return (
-            <View style={styles.unifiedTableContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.departureRow,
-                  isExpanded && styles.departureRowExpanded,
-                  !isLastItem && styles.departureRowBorder,
-                ]}
-                onPress={() => toggleExpand(item.id)}
-                activeOpacity={0.7}
+        renderItem={({ item: row, index }) => {
+          if (row.kind === 'header') return <Text style={st.section}>{row.title}</Text>;
+          if (row.kind === 'toggle')
+            return (
+              <Tap
+                style={st.toggle}
+                onPress={() => setShowEarlier(v => !v)}
+                accessibilityLabel={showEarlier ? 'Hide earlier buses' : 'Show earlier buses'}
               >
-                {/* TIME & STATIONS */}
-                <View style={styles.rowMainTimes}>
-                  <View style={styles.rowTimeCol}>
-                    <Text style={styles.rowTimeBold}>{item.departureTime}</Text>
-                    <Text style={styles.rowStationName} numberOfLines={1}>
-                      {item.origin}
-                    </Text>
-                  </View>
-
-                  <View style={styles.rowArrowCol}>
-                    <ArrowRight size={13} color={TEXT_MUTED} strokeWidth={2} />
-                  </View>
-
-                  <View style={[styles.rowTimeCol, { alignItems: 'flex-end' }]}>
-                    <Text style={styles.rowTimeBold}>{item.arrivalTime}</Text>
-                    <Text style={styles.rowStationName} numberOfLines={1}>
-                      {item.destination}
-                    </Text>
-                  </View>
+                <Text style={[st.section, { marginTop: 0, marginBottom: 0 }]}>Earlier today · {earlierTrips.length}</Text>
+                <View style={st.inline}>
+                  <Text style={st.link}>{showEarlier ? 'Hide' : 'Show'}</Text>
+                  {showEarlier ? <ChevronUp size={16} color={color.primary} /> : <ChevronDown size={16} color={color.primary} />}
                 </View>
+              </Tap>
+            );
 
-                {/* ROUTE + STOPS + DURATION SUBTEXT */}
-                <View style={styles.rowMetaBar}>
-                  <View style={styles.rowMetaLeft}>
-                    <Bus size={11} color={PRIMARY} strokeWidth={2} style={{ marginRight: 4 }} />
-                    <Text style={styles.rowRouteText}>{item.route}</Text>
-                    <Text style={styles.rowDotSep}>·</Text>
-                    <Text style={styles.rowMetaSecondary}>{item.stops.length} stops</Text>
-                    <Text style={styles.rowDotSep}>·</Text>
-                    <Text style={styles.rowMetaSecondary}>{duration} min</Text>
-                  </View>
-
-                  <View style={styles.rowMetaRight}>
-                    <Text style={styles.rowExpandHint}>
-                      {isExpanded ? 'Hide' : 'Stops'}
-                    </Text>
-                    {isExpanded ? (
-                      <ChevronUp size={12} color={TEXT_MUTED} />
-                    ) : (
-                      <ChevronDown size={12} color={TEXT_MUTED} />
-                    )}
-                  </View>
+          const t = row.trip;
+          const open = expandedTripId === t.id;
+          const first = isEdge(index, -1);
+          const last = isEdge(index, 1);
+          return (
+            <Rise delay={index < 10 ? 120 + index * 40 : 0}>
+            <Tap
+              style={[st.row, first && st.rowFirst, last && st.rowLast, !last && st.rowDivider]}
+              pressedStyle={st.rowPressed}
+              onPress={() => toggleExpand(t.id)}
+              accessibilityLabel={`${t.route} ${t.departureTime} from ${t.origin}, arrives ${t.arrivalTime}. ${open ? 'Hide' : 'Show'} stops`}
+            >
+              <View style={st.tripRow}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[st.time, row.past && st.past]}>{t.departureTime}</Text>
+                  <Text style={st.meta} numberOfLines={1}>
+                    {t.origin}
+                  </Text>
                 </View>
-
-                {/* EXPANDED STOPS TIMELINE */}
-                {isExpanded && renderStopsTimeline(item)}
-              </TouchableOpacity>
-            </View>
+                <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+                  <Text style={[st.time, row.past && st.past]}>{t.arrivalTime}</Text>
+                  <Text style={[st.meta, { textAlign: 'right' }]} numberOfLines={1}>
+                    {t.destination}
+                  </Text>
+                </View>
+              </View>
+              <View style={st.rowMeta}>
+                <RouteBadge route={t.route} size="sm" tripId={t.id} />
+                <Text style={[st.meta, { flex: 1 }]}>
+                  {t.stops.length} stops · {durationOf(t)} min
+                </Text>
+                {open ? <ChevronUp size={18} color={color.textTertiary} /> : <ChevronDown size={18} color={color.textTertiary} />}
+              </View>
+              {open ? renderStops(t) : null}
+            </Tap>
+            </Rise>
           );
         }}
         ListEmptyComponent={
-          <View style={styles.emptyStateContainer}>
-            <Bus size={32} color={TEXT_MUTED} />
-            <Text style={styles.emptyStateTitle}>No scheduled departures</Text>
-            <Text style={styles.emptyStateSubtitle}>
-              Try switching between Weekday / Weekend or select another route filter.
-            </Text>
-          </View>
+          nextTrip ? null : (
+            <EmptyState
+              icon={<Bus size={24} color={color.textSecondary} />}
+              title="No buses on this route"
+              body="Try the other day type or another route."
+            />
+          )
         }
       />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
+const st = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: color.bg },
+  header: { paddingHorizontal: space.lg, marginTop: -(space.xxxl + space.sm), paddingBottom: space.sm, gap: space.md },
+  segment: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radius.sm + 2, padding: 4, marginTop: space.lg },
+  segmentBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm - 2 },
+  segmentBtnActive: { backgroundColor: color.surface, ...shadow },
+  segmentText: { ...type.caption, color: 'rgba(255,255,255,0.9)' },
+  segmentTextActive: { ...type.captionStrong, color: color.primaryDeep },
+  dirCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.sm },
+  dirText: { ...type.bodyStrong, color: color.text },
+  swapBtn: { backgroundColor: color.surfaceMuted, borderWidth: 0 },
+  chipRow: { gap: space.sm },
+  listContent: { paddingHorizontal: space.lg, paddingBottom: space.xxxl, paddingTop: space.sm },
+  hero: {
+    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
+    padding: space.xl,
+    overflow: 'hidden',
+    ...shadow,
   },
-  flatList: {
-    flex: 1,
-    backgroundColor: BG_COLOR,
+  band: { margin: -space.xl, marginBottom: space.lg, padding: space.xl, overflow: 'hidden' },
+  bandRing: {
+    position: 'absolute',
+    right: -60,
+    top: -70,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 28,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: BG_COLOR,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER_COLOR,
-  },
-  title: {
-    fontFamily: FONT.bold,
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-
-  /* 1. QUIET SEGMENTED WEEKDAY TOGGLE */
-  tabToggleRow: {
-    height: 38,
-    flexDirection: 'row',
-    backgroundColor: '#F2F4F7',
-    borderRadius: 12,
-    padding: 3,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: BORDER_SUBTLE,
-  },
-  tabToggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 9,
-    gap: 6,
-  },
-  tabToggleBtnActive: {
-    backgroundColor: CARD_BG,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  tabToggleText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-  },
-  tabToggleTextActive: {
-    fontFamily: FONT.bold,
-    color: TEXT_PRIMARY,
-    fontWeight: '700',
-  },
-
-  /* 2. HERO ROUTE SELECTOR */
-  heroRouteSelector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  heroRouteInfoCol: {
-    flex: 1,
-    minWidth: 0,
-    marginRight: 10,
-  },
-  heroRoutePointsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  originIndicatorDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#12B76A',
-    marginRight: 6,
-  },
-  destIndicatorDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: PRIMARY,
-    marginRight: 6,
-  },
-  heroRouteStationName: {
-    fontFamily: FONT.bold,
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    letterSpacing: -0.1,
-  },
-  heroRouteCorridorSub: {
-    fontFamily: FONT.regular,
-    fontSize: 11.5,
-    color: TEXT_SECONDARY,
-    marginTop: 3,
-  },
-  heroRouteSwapBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F2F4F7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: BORDER_SUBTLE,
-  },
-
-  /* 3. ROUTE FILTER CHIPS */
-  routesFilterContainer: {
-    marginBottom: 4,
-  },
-  routesFilterContent: {
-    paddingVertical: 2,
-    gap: 8,
-  },
-  routeChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6.5,
-    borderRadius: 18,
-    backgroundColor: CARD_BG,
-    borderWidth: 1,
-    borderColor: BORDER_SUBTLE,
-  },
-  routeChipActive: {
-    backgroundColor: PRIMARY_LIGHT,
-    borderColor: PRIMARY,
-  },
-  routeChipText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    fontWeight: '500',
-    color: TEXT_SECONDARY,
-  },
-  routeChipTextActive: {
-    fontFamily: FONT.bold,
-    fontWeight: '700',
-    color: PRIMARY,
-  },
-
-  /* LIST CONTENT */
-  listContent: {
-    padding: 16,
-    paddingBottom: 120, // Breathing space for floating bottom nav dock
-  },
-
-  /* HERO NEXT DEPARTURE CARD (HIGHLIGHTED LIVE HERO CARD) */
-  nextDepContainer: {
-    marginBottom: 18,
-  },
-  nextDepCard: {
-    backgroundColor: PRIMARY,
-    borderRadius: 22,
-    padding: 18,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    shadowColor: PRIMARY,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.32,
-    shadowRadius: 18,
-    elevation: 8,
-    ...(Platform.OS === 'web'
-      ? ({
-          boxShadow: '0 12px 30px rgba(24, 37, 143, 0.30), 0 2px 6px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.30)',
-        } as any)
-      : {}),
-  },
-  nextDepTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  nextDepBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(16, 185, 129, 0.20)',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.40)',
-    gap: 6,
-  },
-  liveGreenDot: {
-    width: 6.5,
-    height: 6.5,
-    borderRadius: 3.5,
-    backgroundColor: '#10B981',
-  },
-  nextDepBadgeText: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#34D399',
-    letterSpacing: 0.8,
-  },
-  nextDepCountdownWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-  },
-  nextDepCountdownText: {
-    fontFamily: FONT.bold,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FEF08A',
-    fontVariant: ['tabular-nums'],
-  },
-  nextDepTimesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  nextDepStopCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  nextDepTimeHero: {
-    fontFamily: FONT.extraBold,
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.4,
-    fontVariant: ['tabular-nums'],
-  },
-  nextDepStopLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 13,
-    color: '#E0E7FF',
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  nextDepArrowCol: {
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  nextDepArrowCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.20)',
-  },
-  nextDepStopsLabel: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    color: '#BFDBFE',
-    marginTop: 4,
-  },
-  nextDepBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-  },
-  nextDepMetaLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  nextDepRouteText: {
-    fontFamily: FONT.bold,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginLeft: 5,
-  },
-  nextDepDotSep: {
-    color: 'rgba(255, 255, 255, 0.40)',
-    marginHorizontal: 5,
-    fontSize: 12,
-  },
-  nextDepMetaText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: '#E0E7FF',
-    fontWeight: '500',
-  },
-  viewStopsToggle: {
+  bandGlyph: { position: 'absolute', right: 8, bottom: -16 },
+  bandPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: color.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: 4,
   },
-  viewStopsToggleText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 11.5,
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-
-  /* SECTION HEADER FOR SUBSEQUENT DEPARTURES */
-  sectionHeaderRow: {
-    marginBottom: 10,
-    paddingHorizontal: 2,
-  },
-  sectionHeaderTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-
-  /* UNIFIED DEPARTURE TABLE CONTAINER */
-  unifiedTableContainer: {
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
-    marginBottom: 10,
-    borderWidth: 1.5,
-    borderColor: BORDER_COLOR,
-    overflow: 'hidden',
-    shadowColor: '#18258F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  departureRow: {
-    paddingVertical: 13,
-    paddingHorizontal: 15,
-  },
-  departureRowExpanded: {
-    backgroundColor: '#FAFAFC',
-  },
-  departureRowBorder: {
-    // Individual rows inside container
-  },
-  rowMainTimes: {
+  bandPillText: { ...type.captionStrong },
+  bandMeta: { ...type.caption, color: 'rgba(255,255,255,0.9)' },
+  bandCount: { ...type.display, color: '#FFFFFF' },
+  heroPressed: { backgroundColor: color.surfaceMuted },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: color.surfaceMuted,
   },
-  rowTimeCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowTimeBold: {
-    fontFamily: FONT.bold,
-    fontSize: 17,
-    fontWeight: '700',
-    color: PRIMARY,
-    letterSpacing: -0.2,
-    fontVariant: ['tabular-nums'],
-  },
-  rowStationName: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    color: TEXT_SECONDARY,
-    fontWeight: '500',
-    marginTop: 1,
-  },
-  rowArrowCol: {
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowMetaBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#F2F4F7',
-  },
-  rowMetaLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  rowRouteText: {
-    fontFamily: FONT.semiBold,
-    fontSize: 12,
-    fontWeight: '600',
-    color: PRIMARY,
-  },
-  rowDotSep: {
-    color: TEXT_MUTED,
-    marginHorizontal: 5,
-    fontSize: 11,
-  },
-  rowMetaSecondary: {
-    fontFamily: FONT.medium,
-    fontSize: 11.5,
-    color: TEXT_SECONDARY,
-    fontWeight: '500',
-  },
-  rowMetaRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  rowExpandHint: {
-    fontFamily: FONT.medium,
-    fontSize: 11,
-    color: TEXT_MUTED,
-  },
-
-  /* EXPANDED STOP DETAILS — EDITORIAL TIMELINE */
-  expandedDetails: {
-    marginTop: 12,
-    paddingTop: 10,
-  },
-  expandedHeaderDivider: {
-    height: 1,
-    backgroundColor: BORDER_COLOR,
-    marginBottom: 10,
-  },
-  expandedTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_MUTED,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: 10,
-  },
-  timelineContainer: {
-    paddingLeft: 4,
-    paddingRight: 4,
-  },
-  timelineItemRow: {
-    flexDirection: 'row',
-    minHeight: 30,
-  },
-  spineCol: {
-    width: 18,
-    alignItems: 'center',
-    position: 'relative',
-  },
-  spineLine: {
-    position: 'absolute',
-    top: 10,
-    bottom: -6,
-    width: 1.5,
-    backgroundColor: '#E4E7EC',
-    left: 8,
-  },
-  spineDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#D0D5DD',
-    marginTop: 4,
-  },
-  spineDotOrigin: {
-    backgroundColor: '#12B76A',
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    marginTop: 3,
-  },
-  spineDotDest: {
-    backgroundColor: PRIMARY,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    marginTop: 3,
-  },
-  stopInfoCol: {
-    flex: 1,
+  heroCount: { ...type.display, color: color.text },
+  heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingLeft: 10,
-    paddingBottom: 8,
+    marginTop: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.border,
   },
-  stopNameText: {
-    fontFamily: FONT.medium,
-    fontSize: 12.5,
-    color: '#344054',
-    fontWeight: '500',
-    flex: 1,
-    marginRight: 8,
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  link: { ...type.bodyMedium, color: color.primary },
+  tripRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
+  mid: { width: 72, alignItems: 'center', gap: 4 },
+  midLine: { height: 3, borderRadius: 2, alignSelf: 'stretch' },
+  time: { ...type.bodyStrong, color: color.text },
+  past: { color: color.textTertiary },
+  meta: { ...type.caption, color: color.textSecondary },
+  rowTitle: { ...type.bodyMedium, color: color.text },
+  section: { ...type.bodyStrong, color: color.text, marginTop: space.xxl, marginBottom: space.sm },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: space.xl, marginBottom: space.sm },
+  endNote: { backgroundColor: color.surface, borderRadius: radius.md, padding: space.lg, gap: space.xs },
+  row: {
+    backgroundColor: color.surface,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.md,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: color.border,
   },
-  stopNameBold: {
-    fontFamily: FONT.bold,
-    color: TEXT_PRIMARY,
-    fontWeight: '700',
-  },
-  stopTimeText: {
-    fontFamily: FONT.medium,
-    fontSize: 12,
-    color: TEXT_SECONDARY,
-    fontVariant: ['tabular-nums'],
-  },
-  stopTimeBold: {
-    fontFamily: FONT.bold,
-    color: PRIMARY,
-    fontWeight: '700',
-  },
-
-  /* EXPANDED TIMELINE HERO STYLES (INSIDE HIGHLIGHTED NEXT DEPARTURE CARD) */
-  expandedDetailsHero: {
-    marginTop: 14,
-    paddingTop: 10,
-  },
-  expandedHeaderDividerHero: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  expandedTitleHero: {
-    color: '#BFDBFE',
-  },
-  spineLineHero: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  spineDotHero: {
-    backgroundColor: 'rgba(255, 255, 255, 0.45)',
-  },
-  spineDotOriginHero: {
-    backgroundColor: '#34D399',
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-  },
-  spineDotDestHero: {
-    backgroundColor: '#FDE047',
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-  },
-  stopNameTextHero: {
-    color: 'rgba(255, 255, 255, 0.90)',
-  },
-  stopNameBoldHero: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  stopTimeTextHero: {
-    color: '#93C5FD',
-  },
-  stopTimeBoldHero: {
-    color: '#FDE047',
-    fontWeight: '700',
-  },
-
-  /* EMPTY STATE */
-  emptyStateContainer: {
-    padding: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyStateTitle: {
-    fontFamily: FONT.bold,
-    fontSize: 15,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  emptyStateSubtitle: {
-    fontFamily: FONT.regular,
-    fontSize: 13,
-    color: TEXT_SECONDARY,
-    textAlign: 'center',
-    lineHeight: 18,
-    maxWidth: 260,
-  },
+  rowFirst: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, borderTopWidth: StyleSheet.hairlineWidth },
+  rowLast: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  rowPressed: { backgroundColor: color.surfaceMuted },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+  timeline: { marginTop: space.md, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
+  tlRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: space.md },
+  tlRail: { width: 14, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  tlLineTop: { position: 'absolute', top: 0, bottom: '50%', width: 3 },
+  tlLineBottom: { position: 'absolute', top: '50%', bottom: 0, width: 3 },
+  tlDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: color.surface },
+  tlName: { ...type.body, color: color.text, flex: 1 },
+  tlNameStrong: { ...type.bodyMedium },
 });

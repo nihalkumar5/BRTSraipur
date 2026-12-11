@@ -119,7 +119,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
         description: 'Notifications for upcoming bus departures and schedule alerts',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 500, 200, 500],
-        lightColor: '#18258F',
+        lightColor: '#1F4FD8',
         sound: 'default',
         enableLights: true,
         enableVibrate: true,
@@ -393,7 +393,7 @@ export async function scheduleSmartTripAlert(params: {
             title: `🚍 ${routeBadge} departs in ${minutesBeforeDeparture} mins!`,
             body: `Board at ${fromStop} by ${departureTime}. Estimated arrival at ${toStop}: ${arrivalTime}.`,
             sound: 'default',
-            color: '#18258F',
+            color: '#1F4FD8',
             priority: Notifications.AndroidNotificationPriority.MAX,
           },
           trigger: {

@@ -25,7 +25,7 @@ export default function PrivacyPolicyScreen() {
           activeOpacity={0.7}
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={20} color="#18258F" />
+          <ArrowLeft size={20} color="#1F4FD8" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Privacy Policy</Text>
         <View style={{ width: 40 }} />
@@ -51,7 +51,7 @@ export default function PrivacyPolicyScreen() {
         {/* SECTION 1 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Lock size={18} color="#18258F" />
+            <Lock size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>1. Information We Do NOT Collect</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -65,7 +65,7 @@ export default function PrivacyPolicyScreen() {
         {/* SECTION 2 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Bell size={18} color="#18258F" />
+            <Bell size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>2. Device Permissions Used</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -85,7 +85,7 @@ export default function PrivacyPolicyScreen() {
         {/* SECTION 3 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Eye size={18} color="#18258F" />
+            <Eye size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>3. Third-Party Services</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -101,7 +101,7 @@ export default function PrivacyPolicyScreen() {
         {/* SECTION 4 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <ShieldCheck size={18} color="#18258F" />
+            <ShieldCheck size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>4. Children's Privacy</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -112,7 +112,7 @@ export default function PrivacyPolicyScreen() {
         {/* SECTION 5 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Mail size={18} color="#18258F" />
+            <Mail size={18} color="#1F4FD8" />
             <Text style={styles.sectionTitle}>5. Contact Us & Grievance Redressal</Text>
           </View>
           <Text style={styles.paragraph}>
@@ -123,7 +123,7 @@ export default function PrivacyPolicyScreen() {
             activeOpacity={0.7}
             onPress={() => Linking.openURL('mailto:nihalkumar5@gmail.com?subject=Tatpar%20BRTS%20Privacy%20Inquiry')}
           >
-            <Mail size={15} color="#18258F" />
+            <Mail size={15} color="#1F4FD8" />
             <Text style={styles.contactItemLink}>nihalkumar5@gmail.com</Text>
           </TouchableOpacity>
 
@@ -136,9 +136,9 @@ export default function PrivacyPolicyScreen() {
             activeOpacity={0.7}
             onPress={() => Linking.openURL('https://tatpar-brts-raipur.vercel.app')}
           >
-            <Globe size={15} color="#18258F" />
+            <Globe size={15} color="#1F4FD8" />
             <Text style={styles.contactItemLink}>https://tatpar-brts-raipur.vercel.app</Text>
-            <ExternalLink size={13} color="#18258F" style={{ marginLeft: 4 }} />
+            <ExternalLink size={13} color="#1F4FD8" style={{ marginLeft: 4 }} />
           </TouchableOpacity>
         </View>
 
@@ -155,7 +155,7 @@ export default function PrivacyPolicyScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#F5F6F8',
   },
   header: {
     flexDirection: 'row',
@@ -164,21 +164,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(24, 37, 143, 0.08)',
-    backgroundColor: '#F8F6F0',
+    borderBottomColor: 'rgba(31, 79, 216, 0.08)',
+    backgroundColor: '#F5F6F8',
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(24, 37, 143, 0.08)',
+    backgroundColor: 'rgba(31, 79, 216, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#101A72',
+    color: '#1A43B8',
   },
   scrollView: {
     flex: 1,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   mainTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#101A72',
+    color: '#1A43B8',
     lineHeight: 30,
     marginBottom: 12,
   },
@@ -216,8 +216,8 @@ const styles = StyleSheet.create({
     padding: 18,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: 'rgba(24, 37, 143, 0.06)',
-    shadowColor: '#18258F',
+    borderColor: 'rgba(31, 79, 216, 0.06)',
+    shadowColor: '#1F4FD8',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#101A72',
+    color: '#1A43B8',
   },
   paragraph: {
     fontSize: 14,
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   contactItemLink: {
     fontSize: 14,
-    color: '#18258F',
+    color: '#1F4FD8',
     fontWeight: '600',
     textDecorationLine: 'underline',
   },
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(24, 37, 143, 0.08)',
+    borderTopColor: 'rgba(31, 79, 216, 0.08)',
     alignItems: 'center',
   },
   footerText: {

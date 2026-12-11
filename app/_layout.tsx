@@ -164,7 +164,7 @@ export default function RootLayout() {
       <View style={styles.rootWrapper}>
         <StatusBar
           style={isLoading ? 'light' : 'dark'}
-          backgroundColor={isLoading ? '#1E2D99' : '#F8F6F0'}
+          backgroundColor={isLoading ? '#1E2D99' : '#F5F6F8'}
           translucent={false}
         />
         {Platform.OS === 'web' ? (
@@ -227,7 +227,7 @@ export default function RootLayout() {
                   maxWidth: 480,
                   height: '100%',
                   alignSelf: 'center',
-                  backgroundColor: '#F8F6F0',
+                  backgroundColor: '#F5F6F8',
                   boxShadow: '0 0 60px rgba(0, 0, 0, 0.12)',
                 } as any,
               }}
@@ -262,7 +262,7 @@ export default function RootLayout() {
                     window.__IS_TATPAR_NATIVE_APP__ = true;
                     // 0. Ensure HTML, BODY, and #root have matching warm theme background instantly
                     const bgStyle = document.createElement('style');
-                    bgStyle.innerHTML = 'html, body, #root { background-color: #F8F6F0 !important; }';
+                    bgStyle.innerHTML = 'html, body, #root { background-color: #F5F6F8 !important; }';
                     (document.head || document.documentElement).appendChild(bgStyle);
 
                     // 1. Rigid viewport and touch zoom lockdown
@@ -303,7 +303,7 @@ export default function RootLayout() {
                     style.id = 'tatpar-custom-styles';
                     style.innerHTML = \`
                       html, body, #root {
-                        background-color: #F8F6F0 !important;
+                        background-color: #F5F6F8 !important;
                         touch-action: pan-x pan-y !important;
                         -webkit-text-size-adjust: 100% !important;
                         text-size-adjust: 100% !important;
@@ -332,7 +332,7 @@ export default function RootLayout() {
                         -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
                         backdrop-filter: blur(28px) saturate(200%) !important;
                         border: 1.2px solid rgba(255, 255, 255, 0.9) !important;
-                        box-shadow: 0 16px 40px rgba(24, 37, 143, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+                        box-shadow: 0 16px 40px rgba(31, 79, 216, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
                       }
                     \`;
                     const target = document.head || document.documentElement || document.body;
@@ -407,7 +407,7 @@ export default function RootLayout() {
                           el.style.setProperty('-webkit-backdrop-filter', 'blur(28px) saturate(200%)', 'important');
                           el.style.setProperty('backdrop-filter', 'blur(28px) saturate(200%)', 'important');
                           el.style.setProperty('border', '1.2px solid rgba(255, 255, 255, 0.9)', 'important');
-                          el.style.setProperty('box-shadow', '0 16px 40px rgba(24, 37, 143, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.9)', 'important');
+                          el.style.setProperty('box-shadow', '0 16px 40px rgba(31, 79, 216, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04), inset 0 1px 1px rgba(255, 255, 255, 0.9)', 'important');
                         }
                       }
                     } catch (e) {}
@@ -450,7 +450,7 @@ export default function RootLayout() {
                 true;
               `}
               androidLayerType="hardware"
-              containerStyle={{ backgroundColor: '#F8F6F0' }}
+              containerStyle={{ backgroundColor: '#F5F6F8' }}
               onLoadEnd={() => {
                 // Ensure check is triggered upon load end
                 if (webViewRef.current) {
@@ -517,7 +517,7 @@ export default function RootLayout() {
                           title,
                           body,
                           sound: 'default',
-                          color: isWakeUpAlarm ? '#EA580C' : '#18258F',
+                          color: isWakeUpAlarm ? '#EA580C' : '#1F4FD8',
                           priority: Notifications.AndroidNotificationPriority.MAX,
                         },
                         trigger: {
@@ -572,11 +572,11 @@ const styles = StyleSheet.create({
   },
   nativeContainer: {
     flex: 1,
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#F5F6F8',
   },
   webView: {
     flex: 1,
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#F5F6F8',
   },
 });
 
